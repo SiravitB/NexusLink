@@ -106,6 +106,7 @@ class Session:
         if req.headers.get('Origin')!=self.origin or self.active: raise web.HTTPForbidden()
         ws=web.WebSocketResponse(max_msg_size=16384,compress=False)
         self.active=True
+        release_timer=None
         try:
             await ws.prepare(req)
             if not secrets.compare_digest((await ws.receive_str(timeout=5)).encode(),self.token.encode()):
@@ -113,15 +114,20 @@ class Session:
             await ws.send_str(str(self.rate))
             self.status('Connected  •  '+req.remote)
             while True:
-                try: msg=await ws.receive(timeout=.65)
+                try: msg=await ws.receive(timeout=60)
                 except asyncio.TimeoutError: break
-                if msg.type==WSMsgType.TEXT: self.update(msg.data)
+                if msg.type==WSMsgType.TEXT:
+                    if release_timer: release_timer.cancel()
+                    self.update(msg.data)
+                    # Release stale inputs even while microphone packets continue.
+                    release_timer=asyncio.get_running_loop().call_later(.65,self.update,'')
                 elif msg.type==WSMsgType.BINARY:
                     if len(msg.data)%2==0:
                         self.buf.extend(msg.data)
                         del self.buf[:-int(self.rate*.16)//2*2]
                 else: break
         finally:
+            if release_timer: release_timer.cancel()
             self.update('')
             self.buf.clear()
             self.active=False
@@ -130,7 +136,7 @@ class Session:
 
 async def main():
     root=tk.Tk()
-    root.title('NexusLink  /  1.3 beta')
+    root.title('NexusLink  /  1.3.1 beta')
     bg='#0c1425'
     root.configure(bg=bg,padx=24,pady=14)
     def label(s,size=11,color='#b0c3df'):

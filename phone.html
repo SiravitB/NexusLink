@@ -45,11 +45,27 @@ input{width:24vw;accent-color:var(--mint)}
 <main></main>
 <script>
 const $=q=>document.querySelector(q),statusEl=$('#statusText'),mic=$('#mic'),board=$('main'),profile=$('#profile'),choice=$('#choice'),slider=$('#size')
-const ws=location.protocol==='https:'?new WebSocket('wss://'+location.host+'/link'):{}
-let rate,ctx,stream,node,source
-ws.onopen=()=>ws.send(location.hash.slice(1))
-ws.onmessage=e=>{rate=Number(e.data);statusEl.textContent='● Online'}
-ws.onclose=()=>{rate=0;release();stop();statusEl.textContent='สแกนใหม่'}
+let ws={},rate,ctx,stream,node,source,retries=0,retryTimer,leaving=false
+function connect(){
+ if(leaving||location.protocol!=='https:'||ws.readyState===0||ws.readyState===1)return
+ clearTimeout(retryTimer)
+ const sock=ws=new WebSocket('wss://'+location.host+'/link')
+ sock.onopen=()=>sock.send(location.hash.slice(1))
+ sock.onmessage=e=>{
+   if(sock!==ws)return
+   retries=0;rate=Number(e.data);statusEl.textContent='● Online';release()
+ }
+ sock.onclose=()=>{
+   if(sock!==ws)return
+   rate=0;release();stop()
+   if(leaving)return
+   if(++retries>16){statusEl.textContent='สแกนใหม่';return}
+   statusEl.textContent='กำลังเชื่อมใหม่'
+   retryTimer=setTimeout(connect,Math.min(5000,500*retries))
+ }
+}
+window.addEventListener('online',connect)
+window.addEventListener('pageshow',()=>{leaving=false;connect()})
 const defs=[
  ['LT','lt',8,11,15],['LB','R',23,11,14],['Back','Q',41,33,14],['Start','E',59,33,14],['RB','T',77,11,14],['RT','rt',92,11,15],
  ['L','ls',14,48,42],['✚','dp',33,73,37],['R','rs',67,75,39],
@@ -218,11 +234,13 @@ for(const name of ['dblclick','gesturestart','gesturechange','gestureend','touch
 document.addEventListener('visibilitychange',()=>{if(document.hidden)release()})
 onblur=release
 oncontextmenu=e=>e.preventDefault()
-onpagehide=()=>{stop();ws.close?.()}
+onpagehide=()=>{leaving=true;clearTimeout(retryTimer);release();stop();ws.close?.()}
 setInterval(send,120)
 load()
+connect()
 function stop(){
-
+ if(node){node.onaudioprocess=null;node.disconnect();node=null}
+ source?.disconnect();source=null
  stream?.getTracks().forEach(t=>t.stop());ctx?.close();ctx=stream=null
  mic.textContent='Mic off';mic.className=''
 }
@@ -230,16 +248,20 @@ mic.onclick=async()=>{
  if(ctx)return stop()
  if(!rate)return
  mic.disabled=true
+ release()
  try{
- ctx=new AudioContext({sampleRate:rate,latencyHint:'interactive'})
- await ctx.resume()
- stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,noiseSuppression:true}})
- if(!ctx||!rate||ctx.sampleRate!==rate)throw Error('Audio unavailable')
+ const audio=ctx=new AudioContext({sampleRate:rate,latencyHint:'interactive'})
+ await audio.resume()
+ if(ctx!==audio)return
+ const input=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,noiseSuppression:true}})
+ if(ctx!==audio){input.getTracks().forEach(t=>t.stop());return}
+ stream=input
+ if(!rate||ctx.sampleRate!==rate)throw Error('Audio unavailable')
  source=ctx.createMediaStreamSource(stream)
  node=ctx.createScriptProcessor(1024,1,1)
  node.onaudioprocess=e=>{
  const a=e.inputBuffer.getChannelData(0)
- if(rate&&ws.bufferedAmount<8192)ws.send(Int16Array.from(a,v=>Math.max(-1,Math.min(1,v))*32767).buffer)
+ if(rate&&ws.readyState===1&&ws.bufferedAmount<8192)ws.send(Int16Array.from(a,v=>Math.max(-1,Math.min(1,v))*32767).buffer)
  }
  source.connect(node);node.connect(ctx.destination)
  mic.textContent='Mic on';mic.className='on'
