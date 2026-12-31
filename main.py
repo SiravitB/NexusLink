@@ -1,0 +1,238 @@
+import asyncio, socket, ipaddress, ssl, secrets, tempfile, datetime, ctypes, sys
+from pathlib import Path
+import tkinter as tk
+from tkinter import ttk, messagebox
+from aiohttp import web, WSMsgType
+import sounddevice as sd
+import qrcode
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+
+def tls(ip):
+    key=ec.generate_private_key(ec.SECP256R1())
+    name=x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME,'NexusLink')])
+    now=datetime.datetime.now(datetime.timezone.utc)
+    cert=(x509.CertificateBuilder().subject_name(name).issuer_name(name)
+          .public_key(key.public_key()).serial_number(x509.random_serial_number())
+          .not_valid_before(now-datetime.timedelta(minutes=5)).not_valid_after(now+datetime.timedelta(days=1))
+          .add_extension(x509.SubjectAlternativeName([x509.IPAddress(ipaddress.ip_address(ip))]),False)
+          .sign(key,hashes.SHA256()))
+    ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    with tempfile.TemporaryDirectory() as d:
+        f=Path(d)/'pair.pem'
+        f.write_bytes(cert.public_bytes(serialization.Encoding.PEM)+key.private_bytes(
+            serialization.Encoding.PEM,serialization.PrivateFormat.PKCS8,serialization.NoEncryption()))
+        ctx.load_cert_chain(str(f))
+    return ctx,cert.fingerprint(hashes.SHA256()).hex(' ').upper()
+
+KEYS='WASD JKLEQRT'
+def mask(state):
+    return sum(bit for k,bit in zip(KEYS+'UV',[1,4,2,8,4096,8192,16384,32768,16,32,256,512,64,128]) if k in state)
+
+class Report(ctypes.Structure):
+    _fields_=[('buttons',ctypes.c_uint16),('lt',ctypes.c_uint8),('rt',ctypes.c_uint8)]+[(n,ctypes.c_int16) for n in ('lx','ly','rx','ry')]
+
+def decode(state):
+    keys,sep,data=state.partition('|')
+    axes=[0]*6
+    if sep:
+        try: axes=list(map(int,data.split(',')))
+        except ValueError: return (0,)*7
+        if len(axes)!=6 or any(not 0<=a<=255 for a in axes[:2]) or any(abs(a)>32767 for a in axes[2:]):
+            return (0,)*7
+    return (mask(keys),*axes)
+
+class Xbox:
+    def __init__(self):
+        self.dll=ctypes.CDLL(str(Path(__file__).with_name('ViGEmClient.dll')))
+        p=ctypes.c_void_p
+        for name,args in [('alloc',[]),('connect',[p]),('target_x360_alloc',[]),
+                          ('target_add',[p,p]),('target_x360_update',[p,p,Report]),
+                          ('target_remove',[p,p]),('target_free',[p]),('disconnect',[p]),('free',[p])]:
+            fn=getattr(self.dll,'vigem_'+name)
+            fn.argtypes=args
+            fn.restype=ctypes.c_uint32 if args else p
+            setattr(self,name,fn)
+        self.c=self.alloc()
+        if not self.c or self.connect(self.c)!=0x20000000:
+            raise RuntimeError('ViGEmBus unavailable. Install the driver or select Mic only.')
+        self.t=self.target_x360_alloc()
+        if not self.t or self.target_add(self.c,self.t)!=0x20000000:
+            raise RuntimeError('Cannot attach Xbox controller')
+    def send(self,state):
+        if self.target_x360_update(self.c,self.t,Report(*decode(state)))!=0x20000000:
+            raise RuntimeError('Xbox controller disconnected')
+    def close(self):
+        self.target_remove(self.c,self.t)
+        self.target_free(self.t)
+        self.disconnect(self.c)
+        self.free(self.c)
+def press(k,up):
+    code=ord(k)
+    ctypes.windll.user32.keybd_event(code,ctypes.windll.user32.MapVirtualKeyW(code,0),2 if up else 0,0)
+
+class Session:
+    def __init__(self):
+        self.keys=set()
+        self.buf=bytearray()
+        self.active=False
+        self.enabled=False
+        self.xbox=None
+        self.rate=48000
+        self.channels=2
+    def update(self,state):
+        new=set(state.partition('|')[0])&set(KEYS) if self.enabled else set()
+        if self.xbox:
+            new=state if self.enabled else ''
+            if new!=self.keys: self.xbox.send(new)
+            self.keys=new
+            return
+        for k in self.keys-new: press(k,True)
+        for k in new-self.keys: press(k,False)
+        self.keys=new
+    def render(self,out,frames,t,status):
+        n=frames*2
+        data=self.buf[:n]
+        del self.buf[:n]
+        data.extend(bytes(n-len(data)))
+        if self.channels==1: out[:]=bytes(data)
+        else:
+            stereo=bytearray(n*2)
+            stereo[0::4]=stereo[2::4]=data[::2]
+            stereo[1::4]=stereo[3::4]=data[1::2]
+            out[:]=bytes(stereo)
+    async def connect(self,req):
+        if req.headers.get('Origin')!=self.origin or self.active: raise web.HTTPForbidden()
+        ws=web.WebSocketResponse(max_msg_size=16384,compress=False)
+        self.active=True
+        try:
+            await ws.prepare(req)
+            if not secrets.compare_digest((await ws.receive_str(timeout=5)).encode(),self.token.encode()):
+                return ws
+            await ws.send_str(str(self.rate))
+            self.status('Connected  •  '+req.remote)
+            while True:
+                try: msg=await ws.receive(timeout=.65)
+                except asyncio.TimeoutError: break
+                if msg.type==WSMsgType.TEXT: self.update(msg.data)
+                elif msg.type==WSMsgType.BINARY:
+                    if len(msg.data)%2==0:
+                        self.buf.extend(msg.data)
+                        del self.buf[:-int(self.rate*.16)//2*2]
+                else: break
+        finally:
+            self.update('')
+            self.buf.clear()
+            self.active=False
+            self.status('Ready to scan')
+        return ws
+
+async def main():
+    root=tk.Tk()
+    root.title('NexusLink  /  1.1 beta')
+    bg='#0c1425'
+    root.configure(bg=bg,padx=24,pady=14)
+    def label(s,size=11,color='#b0c3df'):
+        w=tk.Label(root,text=s,font=('Segoe UI',size),bg=bg,fg=color)
+        w.pack(pady=3)
+        return w
+    label('NexusLink',23,'#67f6cc')
+    ips=list(dict.fromkeys(i for i in socket.gethostbyname_ex(socket.gethostname())[2]
+        if ipaddress.ip_address(i).is_private and not i.startswith(('127.','169.254.'))))
+    if not ips: raise RuntimeError('Connect to a private Wi-Fi network first.')
+    def combo(items):
+        c=ttk.Combobox(root,values=items,width=52,state='readonly')
+        c.current(0)
+        c.pack(pady=4)
+        return c
+    label('PC address  /  เลือก IP วงเดียวกับมือถือ')
+    addr=combo(ips)
+    devices=[d for d in sd.query_devices() if d['max_output_channels'] and
+        sd.query_hostapis(d['hostapi'])['name'] in ('Windows WASAPI','MME')]
+    label('Audio destination  /  เลือก CABLE Input')
+    audio=combo(['Meter only • ไม่ส่งเสียงออก']+[str(d['index'])+'  '+d['name'] for d in devices])
+    for i,d in enumerate(devices):
+        if d['name'].lower().startswith('cable input'): audio.current(i+1)
+    s=Session()
+    status=label('Select network and start',12,'#67f6cc')
+    s.status=lambda v:status.configure(text=v)
+    pad=combo(['Xbox 360  •  Steam / ViGEmBus','Mic only','Keyboard  •  WASD / Space / J K L E Q R T'])
+    canvas=tk.Canvas(root,width=245,height=245,bg='white',highlightthickness=0)
+    canvas.pack(pady=9)
+    info=label('',9)
+    meter=ttk.Progressbar(root,length=300,maximum=100)
+    meter.pack(pady=6)
+    runner=stream=None
+    alive=True
+    def quit_app():
+        nonlocal alive
+        alive=False
+    root.protocol('WM_DELETE_WINDOW',quit_app)
+    async def page(req):
+        return web.FileResponse(Path(__file__).with_name('phone.html'),headers={'Cache-Control':'no-store'})
+    async def toggle():
+        nonlocal runner,stream
+        button.config(state='disabled')
+        try:
+            if runner:
+                quit_app()
+                return
+            ip=addr.get()
+            if pad.current()==0: s.xbox=Xbox()
+            s.enabled=pad.current()!=1
+            pad.config(state='disabled')
+            ctx,fp=tls(ip)
+            s.token=secrets.token_urlsafe(24)
+            s.origin='https://'+ip+':8765'
+            if audio.current():
+                d=devices[audio.current()-1]
+                s.rate=int(d['default_samplerate'])
+                s.channels=min(2,d['max_output_channels'])
+                stream=sd.RawOutputStream(device=d['index'],channels=s.channels,dtype='int16',
+                    samplerate=s.rate,latency='low',callback=s.render)
+                stream.start()
+            app=web.Application()
+            app.router.add_get('/',page)
+            app.router.add_get('/link',s.connect)
+            runner=web.AppRunner(app,shutdown_timeout=.2)
+            await runner.setup()
+            await web.TCPSite(runner,ip,8765,ssl_context=ctx).start()
+            qr=qrcode.QRCode()
+            qr.add_data(s.origin+'/#'+s.token)
+            matrix=qr.get_matrix()
+            b=245//len(matrix)
+            off=(245-b*len(matrix))//2
+            for y,row in enumerate(matrix):
+                for x,on in enumerate(row):
+                    if on: canvas.create_rectangle(off+x*b,off+y*b,off+x*b+b,off+y*b+b,fill=bg,width=0)
+            info.config(text=s.origin+'   •   SHA-256\n'+fp[:47]+'\n'+fp[48:])
+            s.status('Ready to scan')
+            addr.config(state='disabled')
+            audio.config(state='disabled')
+            button.config(text='Stop & exit')
+        except Exception as e:
+            messagebox.showerror('NexusLink',str(e))
+            quit_app()
+        finally: button.config(state='normal')
+    button=tk.Button(root,text='Start pairing',command=lambda:asyncio.create_task(toggle()),
+        bg='#67f6cc',fg=bg,font=('Segoe UI',12,'bold'),width=25)
+    button.pack(pady=6)
+    try:
+        while alive:
+            root.update()
+            recent=bytes(s.buf[-2048:])
+            meter['value']=max((abs(v) for v in memoryview(recent).cast('h')),default=0)/327
+            if not stream: s.buf.clear()
+            await asyncio.sleep(.012)
+    finally:
+        s.enabled=False
+        s.update('')
+        if s.xbox: s.xbox.close()
+        if stream: stream.close()
+        if runner: await runner.cleanup()
+        root.destroy()
+
+if __name__=='__main__':
+    try: asyncio.run(main())
+    except Exception as e: messagebox.showerror('NexusLink',str(e))
