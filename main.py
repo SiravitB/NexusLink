@@ -130,7 +130,7 @@ class Session:
 
 async def main():
     root=tk.Tk()
-    root.title('NexusLink  /  1.2 beta')
+    root.title('NexusLink  /  1.3 beta')
     bg='#0c1425'
     root.configure(bg=bg,padx=24,pady=14)
     def label(s,size=11,color='#b0c3df'):

@@ -32,10 +32,15 @@ input{width:24vw;accent-color:var(--mint)}
 .focus #play>:not(#full){display:none}
 .focus #full{font-size:11px;padding:4px 8px;opacity:.85}
 .focus main:not(.edit){margin-top:32px}
+.turned body{position:fixed;left:100%;top:0;width:100vh;width:100dvh;height:100vw;height:100dvw;transform-origin:0 0;transform:rotate(90deg);padding:env(safe-area-inset-right) max(8px,env(safe-area-inset-bottom)) env(safe-area-inset-left) max(8px,env(safe-area-inset-top))}
+.turned main:before{top:33%}
+#buzz[aria-pressed=true]{color:var(--mint);border-color:#89f2c460}
+#buzz:disabled{opacity:.5}
+@media(max-width:420px){#play{font-size:11px;gap:3px}#profile{max-width:19vw;font-size:14px}#play button{padding-inline:3px}#statusText{font-size:9px}}
 @media(orientation:portrait){main:before{top:47%}}
 @media(max-width:610px){strong{display:none}header{gap:4px;font-size:12px}button,select{padding:6px 4px}small{max-width:54px}#tools{gap:3px}input{width:19vw}}
 </style>
-<header id="play"><strong>NexusLink</strong><small id="statusText">Offline</small><select id="profile" aria-label="โปรไฟล์"></select><button id="edit">จัดปุ่ม</button><button id="mic">Mic off</button><button id="full">⛶ เต็มจอ</button></header>
+<header id="play"><strong>NexusLink</strong><small id="statusText">Offline</small><select id="profile" aria-label="โปรไฟล์"></select><button id="edit">จัดปุ่ม</button><button id="buzz" aria-label="สั่นเมื่อกดปุ่ม">สั่น</button><button id="mic">Mic off</button><button id="full">⛶ เต็มจอ</button></header>
 <header id="tools" hidden><select id="choice" aria-label="เลือกปุ่ม"></select><input aria-label="ขนาด" id="size" type="range" min="55" max="190"><span id="pct"></span><button id="reset">รีเซ็ต</button><button id="cancel">ยกเลิก</button><button id="save">บันทึก</button></header>
 <main></main>
 <script>
@@ -53,6 +58,24 @@ const defs=[
 const portrait=[[13,8],[37,8],[37,47],[63,47],[63,8],[87,8],[24,28],[24,68],[76,68],[25,89],[75,89],[75,17],[60,28],[90,28],[75,39]]
 const controls=[],held=new Map(),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 let editing=false,layout,drag,vertical=innerHeight>innerWidth
+let turned=false
+const buzz=$('#buzz'),canBuzz=typeof navigator.vibrate==='function'
+let haptics=canBuzz
+try{haptics=canBuzz&&localStorage.getItem('nx-haptic')!=='off'}catch{}
+function showBuzz(){
+ buzz.disabled=!canBuzz
+ buzz.textContent=canBuzz?(haptics?'สั่น ✓':'ไม่สั่น'):'สั่น —'
+ buzz.setAttribute('aria-pressed',String(haptics))
+}
+function pulse(){
+ if(haptics)try{navigator.vibrate(10)}catch{}
+}
+buzz.onclick=()=>{
+ haptics=!haptics
+ try{localStorage.setItem('nx-haptic',haptics?'on':'off')}catch{}
+ showBuzz();pulse()
+}
+showBuzz()
 function defaults(){return defs.map((d,i)=>[...(vertical?portrait[i]:d.slice(2,4)),100])}
 function storageKey(){return 'nx11-'+profile.value+'-'+vertical}
 for(let i=1;i<=6;i++)profile.add(new Option('ชุด '+i,i))
@@ -95,7 +118,8 @@ function move(e,i,b){
  }
  const p=held.get(e.pointerId)
  if(!p)return
- const r=b.getBoundingClientRect(),x=2*(e.clientX-r.left)/r.width-1,y=2*(e.clientY-r.top)/r.height-1,d=Math.hypot(x,y),k=defs[i][1]
+ const r=b.getBoundingClientRect(),u=2*(e.clientX-r.left)/r.width-1,v=2*(e.clientY-r.top)/r.height-1
+ const x=turned?v:u,y=turned?-u:v,d=Math.hypot(x,y),k=defs[i][1]
  if(b.firstElementChild){
  const m=1/Math.max(1,d)
  b.firstElementChild.style.transform='translate('+x*m*52+'%,'+y*m*52+'%)'
@@ -107,7 +131,8 @@ function move(e,i,b){
  }
  }else if(k==='lt'||k==='rt'){
  p.trigger=k==='lt'?0:1
- p.pressure=Math.round(255*clamp(1+(e.clientY-p.start)/r.height,0,1))
+ const delta=turned?(p.start-e.clientX)/r.width:(e.clientY-p.start)/r.height
+ p.pressure=Math.round(255*clamp(1+delta,0,1))
  }else p.key=k
  send()
 }
@@ -130,9 +155,10 @@ defs.forEach(([label,k],i)=>{
  drag={id:e.pointerId,x:e.clientX-r.left-r.width/2,y:e.clientY-r.top-r.height/2}
  }else{
  if([...held.values()].some(p=>p.i===i))return
- held.set(e.pointerId,{i,start:e.clientY});b.classList.add('on')
+ held.set(e.pointerId,{i,start:turned?e.clientX:e.clientY});b.classList.add('on')
  }
  b.setPointerCapture(e.pointerId);move(e,i,b)
+ if(!editing&&k!=='ls'&&k!=='rs')pulse()
  }
  b.onpointermove=e=>move(e,i,b)
  b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{
@@ -156,13 +182,19 @@ slider.oninput=()=>{layout[choice.selectedIndex][2]=+slider.value;draw()}
 profile.onchange=()=>{release();load()}
 onresize=()=>{
  release()
- if(vertical!==(innerHeight>innerWidth)){vertical=!vertical;load();mode(false)}else draw()
+ const portraitScreen=innerHeight>innerWidth
+ turned=portraitScreen&&root.classList.contains('focus')
+ root.classList.toggle('turned',turned)
+ const next=portraitScreen&&!turned
+ if(vertical!==next){vertical=next;load();mode(false)}else draw()
 }
 const full=$('#full'),root=document.documentElement
 function focusMode(active){
  release()
  root.classList.toggle('focus',active)
  full.textContent=active?'⤢ ออก':'⛶ เต็มจอ'
+ if(!active)try{screen.orientation?.unlock?.()}catch{}
+ onresize()
  requestAnimationFrame(draw)
 }
 const nativeFull=()=>document.fullscreenElement||document.webkitFullscreenElement
@@ -173,6 +205,11 @@ full.onclick=async()=>{
  }
  focusMode(true)
  try{await (root.requestFullscreen||root.webkitRequestFullscreen)?.call(root,{navigationUI:'hide'})}catch{}
+ if(root.classList.contains('focus')){
+   try{await screen.orientation?.lock?.('landscape')}catch{}
+   if(!root.classList.contains('focus'))try{screen.orientation?.unlock?.()}catch{}
+   onresize()
+ }
 }
 for(const name of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(name,()=>focusMode(!!nativeFull()))
 for(const name of ['dblclick','gesturestart','gesturechange','gestureend','touchstart','touchend']){
