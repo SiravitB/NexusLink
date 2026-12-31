@@ -1,26 +1,41 @@
 <!doctype html><html lang="th"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>NexusLink</title>
 <style>
-*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-body{margin:0;background:radial-gradient(ellipse at bottom right,#252348,transparent 62%),#091323;color:#eff6ff;font:600 14px system-ui;overflow:hidden;padding:0 max(10px,env(safe-area-inset-left),env(safe-area-inset-right))}
-header{display:flex;align-items:center;justify-content:space-between;gap:4px;height:54px}
-button,select{color:inherit;font:inherit;background:#1e304a;border:1px solid #ffffff25;border-radius:12px;padding:7px}
-strong,#save{color:#64f5ce}small{color:#a4b5d0}
-main{position:relative;height:calc(100dvh - 62px);border-radius:18px;background:linear-gradient(120deg,#fff1,transparent 50%);overflow:hidden}
-main button{position:absolute;transform:translate(-50%,-50%);border-radius:50%;padding:0;background:linear-gradient(#2c4462,#1a2a43);box-shadow:inset 0 -4px #0003;display:grid;place-items:center}
-main button.face{background:linear-gradient(#6254ad,#473e83)}
-main button.on,#mic.on{background:#64f5ce;color:#071629}
-main button.axis{background:#0a1628;border:2px solid #496386;color:#a2b7cc}
-i{position:absolute;display:grid;place-items:center;border-radius:50%;width:48%;height:48%;background:#64f5ce;color:#091323;font-style:normal}
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+:root{--bar:49px;--mint:#89f2c4;color-scheme:dark;background:#0b0e12}
+body{margin:0;color:#eff4fc;font:600 14px system-ui;overflow:hidden;overscroll-behavior:none;padding:env(safe-area-inset-top) max(8px,env(safe-area-inset-left)) env(safe-area-inset-bottom) max(8px,env(safe-area-inset-right));height:100vh;height:100dvh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:center;gap:8px;height:var(--bar);flex:none}
+button,select{color:inherit;font:inherit;background:#1d232d;border:1px solid #ffffff1c;border-radius:10px;padding:6px 11px}
+strong{letter-spacing:-.6px;font-size:17px}strong:before{content:'◈';color:var(--mint);margin-right:7px}
+small{margin-right:auto;color:var(--mint);font-size:11px}
+#save,#mic.on{background:var(--mint);color:#11231d}
+main{position:relative;flex:1;min-height:0;border-radius:26px;background:radial-gradient(ellipse at 50% -40%,#39424e 0,transparent 64%),linear-gradient(112deg,#202630,#14191f 55%,#252a32);box-shadow:inset 0 1px 1px #ffffff25,inset 0 -10px 26px #0005;overflow:hidden}
+main:before{content:'N';position:absolute;left:50%;top:33%;transform:translate(-50%,-50%);color:var(--mint);font:bold italic min(5vw,10vh) system-ui;text-align:center;text-shadow:0 0 16px #85ffd68a;pointer-events:none}
+main button{position:absolute;transform:translate(-50%,-50%);border-radius:50%;padding:0;background:linear-gradient(#3b424b,#1a1e24 75%);box-shadow:0 0 0 3px #090c11,0 5px 8px #0009,inset 0 2px 2px #ffffff36,inset 0 -4px 3px #0007;display:grid;place-items:center;font-weight:750}
+main button.face{color:var(--ink);font-family:Arial,sans-serif;font-weight:800;background:radial-gradient(ellipse at 45% -12%,#636974,#171b21 55%,#0c1015);text-shadow:0 0 12px color-mix(in srgb,var(--ink) 40%,transparent)}
+.shoulder{border-radius:13px;letter-spacing:1px;color:#e4ebfa}
+.trigger{border-radius:24px 24px 10px 10px;color:var(--mint)}
+main button.axis{background:radial-gradient(circle,#020406 28%,#10141a 59%,#323842 63%,#11151b 69%);border:1px solid #606875;box-shadow:0 0 0 4px #101318,0 4px 12px #0009,inset 0 0 12px #000}
+i{position:absolute;display:grid;place-items:center;border-radius:50%;width:58%;height:58%;background:radial-gradient(circle,#272e36,#15191f 55%,#3e4651 60%,#191e24 70%);box-shadow:0 5px 9px #000a,inset 0 2px 3px #ffffff30;color:#aab6c4;font-style:normal;pointer-events:none}
+.dp:before{content:'';position:absolute;inset:6%;clip-path:polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%);background:linear-gradient(135deg,#777e86,#303842 45%,#545d68)}
+.dp i{width:24%;height:24%;background:#303842;box-shadow:none;color:transparent}
+main button.on:not(.axis){background:var(--ink,var(--mint));color:#0a0f14;transform:translate(-50%,-50%) scale(.95);box-shadow:0 0 15px #ffffff22}
+.axis.on i{color:var(--mint);outline:2px solid var(--mint)}
+.dp.on i{background:var(--mint);color:transparent}
 .edit{background-image:radial-gradient(#6783ac88 1px,transparent 1px);background-size:16px 16px}
 .edit button{outline:1px dashed #aabbd6}
-.edit .selected{outline:3px solid #64f5ce;z-index:2}
-[hidden]{display:none}select{max-width:23vw}
-input{width:24vw;accent-color:#64f5ce}
-@media(max-width:570px){strong{display:none}header{font-size:12px}button,select{padding:6px 4px}small{max-width:65px}}
+.edit .selected{outline:3px solid var(--mint);z-index:2}
+[hidden]{display:none}select{max-width:23vw;font-size:16px}
+input{width:24vw;accent-color:var(--mint)}
+.focus #play{position:absolute;right:max(10px,env(safe-area-inset-right));top:env(safe-area-inset-top);z-index:5;height:35px}
+.focus #play>:not(#full){display:none}
+.focus #full{font-size:11px;padding:4px 8px;opacity:.85}
+.focus main:not(.edit){margin-top:32px}
+@media(orientation:portrait){main:before{top:47%}}
+@media(max-width:610px){strong{display:none}header{gap:4px;font-size:12px}button,select{padding:6px 4px}small{max-width:54px}#tools{gap:3px}input{width:19vw}}
 </style>
-<header id="play"><strong>NexusLink</strong><small id="statusText">Offline</small><select id="profile" aria-label="โปรไฟล์"></select><button id="edit">จัดปุ่ม</button><button id="mic">Mic off</button></header>
+<header id="play"><strong>NexusLink</strong><small id="statusText">Offline</small><select id="profile" aria-label="โปรไฟล์"></select><button id="edit">จัดปุ่ม</button><button id="mic">Mic off</button><button id="full">⛶ เต็มจอ</button></header>
 <header id="tools" hidden><select id="choice" aria-label="เลือกปุ่ม"></select><input aria-label="ขนาด" id="size" type="range" min="55" max="190"><span id="pct"></span><button id="reset">รีเซ็ต</button><button id="cancel">ยกเลิก</button><button id="save">บันทึก</button></header>
 <main></main>
 <script>
@@ -31,11 +46,11 @@ ws.onopen=()=>ws.send(location.hash.slice(1))
 ws.onmessage=e=>{rate=Number(e.data);statusEl.textContent='● Online'}
 ws.onclose=()=>{rate=0;release();stop();statusEl.textContent='สแกนใหม่'}
 const defs=[
- ['LT','lt',7,11,17],['LB','R',19,11,17],['Back','Q',41,13,15],['Start','E',59,13,15],['RB','T',81,11,17],['RT','rt',93,11,17],
- ['L','ls',14,46,41],['✚','dp',31,76,36],['R','rs',66,76,36],
- ['L3','U',44,74,15],['R3','V',54,74,15],
- ['Y','L',85,34,19],['X','K',76,55,19],['B','J',94,55,19],['A',' ',85,76,19]]
-const portrait=[[12,8],[37,8],[39,47],[61,47],[63,8],[88,8],[24,28],[24,70],[76,28],[12,91],[88,91],[75,56],[60,68],[90,68],[75,80]]
+ ['LT','lt',8,11,15],['LB','R',23,11,14],['Back','Q',41,33,14],['Start','E',59,33,14],['RB','T',77,11,14],['RT','rt',92,11,15],
+ ['L','ls',14,48,42],['✚','dp',33,73,37],['R','rs',67,75,39],
+ ['L3','U',45,75,14],['R3','V',55,75,14],
+ ['Y','L',86,33,19],['X','K',77,51,19],['B','J',95,52,19],['A',' ',86,71,19]]
+const portrait=[[13,8],[37,8],[37,47],[63,47],[63,8],[87,8],[24,28],[24,68],[76,68],[25,89],[75,89],[75,17],[60,28],[90,28],[75,39]]
 const controls=[],held=new Map(),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 let editing=false,layout,drag,vertical=innerHeight>innerWidth
 function defaults(){return defs.map((d,i)=>[...(vertical?portrait[i]:d.slice(2,4)),100])}
@@ -51,7 +66,8 @@ function draw(){
  const w=board.clientWidth,h=board.clientHeight,u=Math.min(w/2.15,h),unit=vertical?Math.min(w,h*.58):u
  controls.forEach((b,i)=>{
  const [x,y,s]=layout[i],d=defs[i],r=Math.min(Math.min(w,h)*.47,Math.max(15,unit*d[4]*s/20000))
- Object.assign(b.style,{left:clamp(w*x/100,r,w-r)+'px',top:clamp(h*y/100,r,h-r)+'px',width:r*2+'px',height:r*2+'px',fontSize:clamp(r*(d[0].length>3?.49:.72),10,26)+'px'})
+ const wide=[0,1,4,5].includes(i),rx=wide?Math.min(w*.46,r*(vertical?1.42:1.88)):r
+ Object.assign(b.style,{left:clamp(w*x/100,rx+3,w-rx-3)+'px',top:clamp(h*y/100,r+3,h-r-3)+'px',width:rx*2+'px',height:r*2+'px',fontSize:clamp(r*(wide ? .68 : i>=11 ? .98 : .78),11,34)+'px'})
  b.classList.toggle('selected',choice.selectedIndex===i)
  })
  slider.value=layout[choice.selectedIndex][2];$('#pct').textContent=slider.value+'%'
@@ -99,8 +115,13 @@ defs.forEach(([label,k],i)=>{
  const b=document.createElement('button')
  controls.push(b);board.append(b);choice.add(new Option(k==='dp'?'D-pad':label,i))
  if(['dp','ls','rs'].includes(k)){
- b.className='axis';const dot=document.createElement('i');dot.textContent=label;b.append(dot)
- }else{b.textContent=label;if(i>=11)b.className='face'}
+ b.className=k==='dp'?'axis dp':'axis';const dot=document.createElement('i');dot.textContent=label;b.append(dot)
+ }else{
+ b.textContent=i===2?'⧉':i===3?'☰':label
+ if(i>=11){b.className='face';b.style.setProperty('--ink',['#ffda55','#53afff','#ff626d','#80ec75'][i-11])}
+ if([0,1,4,5].includes(i))b.className=i===0||i===5?'shoulder trigger':'shoulder'
+ }
+ b.setAttribute('aria-label',k==='dp'?'D-pad':label)
  b.onpointerdown=e=>{
  if(editing){
  if(drag)return
@@ -137,6 +158,27 @@ onresize=()=>{
  release()
  if(vertical!==(innerHeight>innerWidth)){vertical=!vertical;load();mode(false)}else draw()
 }
+const full=$('#full'),root=document.documentElement
+function focusMode(active){
+ release()
+ root.classList.toggle('focus',active)
+ full.textContent=active?'⤢ ออก':'⛶ เต็มจอ'
+ requestAnimationFrame(draw)
+}
+const nativeFull=()=>document.fullscreenElement||document.webkitFullscreenElement
+full.onclick=async()=>{
+ if(root.classList.contains('focus')||nativeFull()){
+   if(nativeFull())await (document.exitFullscreen||document.webkitExitFullscreen).call(document)
+   focusMode(false);return
+ }
+ focusMode(true)
+ try{await (root.requestFullscreen||root.webkitRequestFullscreen)?.call(root,{navigationUI:'hide'})}catch{}
+}
+for(const name of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(name,()=>focusMode(!!nativeFull()))
+for(const name of ['dblclick','gesturestart','gesturechange','gestureend','touchstart','touchend']){
+ board.addEventListener(name,e=>{if(e.cancelable)e.preventDefault()},{passive:false})
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)release()})
 onblur=release
 oncontextmenu=e=>e.preventDefault()
 onpagehide=()=>{stop();ws.close?.()}
@@ -167,4 +209,6 @@ mic.onclick=async()=>{
  }catch(e){stop();alert(e.message)}finally{mic.disabled=false}
 }
 </script></html>
+
+
 

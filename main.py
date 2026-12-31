@@ -130,7 +130,7 @@ class Session:
 
 async def main():
     root=tk.Tk()
-    root.title('NexusLink  /  1.1 beta')
+    root.title('NexusLink  /  1.2 beta')
     bg='#0c1425'
     root.configure(bg=bg,padx=24,pady=14)
     def label(s,size=11,color='#b0c3df'):
@@ -141,6 +141,15 @@ async def main():
     ips=list(dict.fromkeys(i for i in socket.gethostbyname_ex(socket.gethostname())[2]
         if ipaddress.ip_address(i).is_private and not i.startswith(('127.','169.254.'))))
     if not ips: raise RuntimeError('Connect to a private Wi-Fi network first.')
+    # UDP connect selects the default route without sending any packets.
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as route:
+            route.connect(('192.0.2.1', 9))
+            preferred=route.getsockname()[0]
+            ips.sort(key=lambda address: address!=preferred)
+    except OSError:
+        pass
+    auto=len(sys.argv)==3 and sys.argv[1]=='--pair' and sys.argv[2] in ips
     def combo(items):
         c=ttk.Combobox(root,values=items,width=52,state='readonly')
         c.current(0)
@@ -148,6 +157,7 @@ async def main():
         return c
     label('PC address  /  เลือก IP วงเดียวกับมือถือ')
     addr=combo(ips)
+    if auto: addr.set(sys.argv[2])
     devices=[d for d in sd.query_devices() if d['max_output_channels'] and
         sd.query_hostapis(d['hostapi'])['name'] in ('Windows WASAPI','MME')]
     label('Audio destination  /  เลือก CABLE Input')
@@ -218,6 +228,7 @@ async def main():
     button=tk.Button(root,text='Start pairing',command=lambda:asyncio.create_task(toggle()),
         bg='#67f6cc',fg=bg,font=('Segoe UI',12,'bold'),width=25)
     button.pack(pady=6)
+    if auto: root.after(250,button.invoke)
     try:
         while alive:
             root.update()
@@ -236,3 +247,4 @@ async def main():
 if __name__=='__main__':
     try: asyncio.run(main())
     except Exception as e: messagebox.showerror('NexusLink',str(e))
+
