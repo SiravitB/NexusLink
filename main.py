@@ -202,14 +202,40 @@ def open_output(s,d):
 
 async def main():
     root=tk.Tk()
-    root.title('NexusLink  /  1.5.1 beta')
-    bg='#0c1425'
-    root.configure(bg=bg,padx=24,pady=14)
-    def label(s,size=11,color='#b0c3df'):
-        w=tk.Label(root,text=s,font=('Segoe UI',size),bg=bg,fg=color)
-        w.pack(pady=3)
+    root.title('NexusLink  /  1.6 preview')
+    bg,panel,ink,mint,muted='#080f19','#111d2c','#eaf2ff','#76f1c8','#a6bbd2'
+    root.configure(bg=bg,padx=24,pady=19)
+    root.resizable(False,False)
+    style=ttk.Style(root)
+    style.theme_use('clam')
+    field='#1c2b3f'
+    style.configure('TCombobox',padding=8,arrowsize=13,bordercolor='#30425a',
+        background=field,arrowcolor=mint,lightcolor=field,darkcolor=field)
+    style.map('TCombobox',fieldbackground=[('readonly',field),('disabled',field)],
+        foreground=[('disabled',muted),('readonly',ink)],selectbackground=[('readonly',field)],
+        selectforeground=[('readonly',ink)])
+    style.configure('Horizontal.TProgressbar',troughcolor=field,background=mint,
+        lightcolor=mint,darkcolor=mint,bordercolor=field,thickness=7)
+    style.configure('TCheckbutton',background=panel,foreground=ink,font=('Segoe UI',10))
+    style.map('TCheckbutton',background=[('active',panel)],foreground=[('disabled',muted)])
+    top=tk.Frame(root,bg=bg)
+    top.pack(fill='x',pady=(0,16))
+    tk.Label(top,text=' N ',font=('Segoe UI',17,'bold italic'),fg=bg,bg=mint).pack(side='left')
+    tk.Label(top,text='  NexusLink',font=('Segoe UI',18,'bold'),fg=ink,bg=bg).pack(side='left')
+    tk.Label(top,text='  1.6  /  PREVIEW',font=('Segoe UI',9,'bold'),fg=muted,bg=bg).pack(side='left')
+    status=tk.Label(top,text='●   ยังไม่เชื่อมต่อ',font=('Segoe UI',10,'bold'),fg=mint,bg=bg)
+    status.pack(side='right')
+    body=tk.Frame(root,bg=bg)
+    body.pack()
+    left=tk.Frame(body,bg=panel,padx=22,pady=18)
+    left.pack(side='left',fill='y',padx=(0,14))
+    right=tk.Frame(body,bg=panel,padx=22,pady=18)
+    right.pack(side='left',fill='y')
+    def label(s,size=10,color=muted,parent=left,align='w'):
+        w=tk.Label(parent,text=s,font=('Segoe UI',size,'bold'),bg=panel,fg=color)
+        w.pack(pady=(6,3),anchor=align)
         return w
-    label('NexusLink',23,'#67f6cc')
+    label('01    ตั้งค่าการเชื่อมต่อ',13,ink)
     ips=list(dict.fromkeys(i for i in socket.gethostbyname_ex(socket.gethostname())[2]
         if ipaddress.ip_address(i).is_private and not i.startswith(('127.','169.254.'))))
     if not ips: raise RuntimeError('Connect to a private Wi-Fi network first.')
@@ -223,30 +249,39 @@ async def main():
         pass
     auto=len(sys.argv)>=3 and sys.argv[1]=='--pair' and sys.argv[2] in ips
     def combo(items):
-        c=ttk.Combobox(root,values=items,width=52,state='readonly')
+        c=ttk.Combobox(left,values=items,width=42,state='readonly',font=('Segoe UI',10))
         c.current(0)
-        c.pack(pady=4)
+        c.pack(fill='x',pady=(0,4))
         return c
-    label('PC address  /  เลือก IP วงเดียวกับมือถือ')
+    label('เครือข่ายของคอม  ·  IP address')
     addr=combo(ips)
     if auto: addr.set(sys.argv[2])
     devices=[d for d in sd.query_devices() if d['max_output_channels'] and
         sd.query_hostapis(d['hostapi'])['name'] in ('Windows WASAPI','MME')]
-    label('Audio destination  /  เลือก CABLE Input')
+    label('ส่งเสียงไมค์ไปที่')
     audio=combo(['Meter only • ไม่ส่งเสียงออก']+[str(d['index'])+'  '+d['name'] for d in devices])
     for i,d in enumerate(devices):
         if d['name'].lower().startswith('cable input'):
             audio.current(i+1)
             if sd.query_hostapis(d['hostapi'])['name']=='Windows WASAPI': break
     s=Session()
-    status=label('Select network and start',12,'#67f6cc')
-    s.status=lambda v:status.configure(text=v)
+    s.status=lambda v:status.configure(text='●   '+v.replace('Ready to scan','รอสแกน QR').replace('Connected','เชื่อมต่อแล้ว'))
+    label('โหมดควบคุม')
     pad=combo(['Xbox 360  •  Steam / ViGEmBus','Mic only','Keyboard  •  WASD / Space / J K L E Q R T'])
-    canvas=tk.Canvas(root,width=245,height=245,bg='white',highlightthickness=0)
-    canvas.pack(pady=9)
-    info=label('',9)
-    meter=ttk.Progressbar(root,length=300,maximum=100)
-    meter.pack(pady=6)
+    label('02    เชื่อมมือถือ',13,ink,right)
+    hint=label('ใช้ Wi-Fi วงเดียวกับคอม',10,muted,right)
+    canvas=tk.Canvas(right,width=245,height=245,bg=field,highlightthickness=0)
+    canvas.pack(pady=12)
+    for x,y in [(42,42),(203,42),(42,203),(203,203)]:
+        canvas.create_line(x+(24 if x<100 else -24),y,x,y,x,y+(24 if y<100 else -24),fill=mint,width=3)
+    canvas.create_text(122,110,text='QR',fill=ink,font=('Segoe UI',25,'bold'))
+    canvas.create_text(122,155,text='กดเริ่มจับคู่เพื่อแสดงโค้ด',fill=muted,font=('Segoe UI',10))
+    info=tk.Label(right,text='เก็บ QR นี้ไว้เป็นส่วนตัว',width=49,height=4,bg=panel,
+                  fg=muted,font=('Consolas',8))
+    info.pack()
+    label('ระดับเสียงไมค์',10,mint)
+    meter=ttk.Progressbar(left,length=300,maximum=100)
+    meter.pack(pady=(3,9),fill='x')
     listening=tk.BooleanVar(value=False)
     def set_preview():
         if not s.monitor:return
@@ -257,9 +292,9 @@ async def main():
             listening.set(False)
             s.monitor.listen(False)
             messagebox.showerror('Headphones',str(error))
-    preview=ttk.Checkbutton(root,text='ฟังเสียงตัวเองผ่านหูฟัง',variable=listening,
+    preview=ttk.Checkbutton(left,text='ฟังเสียงตัวเองผ่านหูฟัง',variable=listening,
                             command=set_preview,state='disabled')
-    preview.pack(pady=2)
+    preview.pack(pady=2,anchor='w')
     runner=stream=None
     alive=True
     def quit_app():
@@ -289,7 +324,6 @@ async def main():
                 if d['name'].lower().startswith('cable input'):
                     s.monitor=Loopback(s.rate)
                 stream,backend=open_output(s,d)
-                s.status=lambda v:status.configure(text=v+'  /  '+backend)
                 s.output_ms=1000*stream.latency
             app=web.Application()
             app.router.add_get('/',page)
@@ -300,6 +334,9 @@ async def main():
             qr=qrcode.QRCode()
             qr.add_data(s.origin+'/#'+s.token)
             matrix=qr.get_matrix()
+            canvas.delete('all')
+            canvas.configure(bg='white')
+            hint.config(text='เปิดกล้องมือถือแล้วสแกน QR',fg=mint)
             b=245//len(matrix)
             off=(245-b*len(matrix))//2
             for y,row in enumerate(matrix):
@@ -314,14 +351,14 @@ async def main():
                     set_preview()
             addr.config(state='disabled')
             audio.config(state='disabled')
-            button.config(text='Stop & exit')
+            button.config(text='หยุดเชื่อมต่อและปิดโปรแกรม',bg='#2c2634',fg='#ffb4b0')
         except Exception as e:
             messagebox.showerror('NexusLink',str(e))
             quit_app()
         finally: button.config(state='normal')
-    button=tk.Button(root,text='Start pairing',command=lambda:asyncio.create_task(toggle()),
-        bg='#67f6cc',fg=bg,font=('Segoe UI',12,'bold'),width=25)
-    button.pack(pady=6)
+    button=tk.Button(left,text='เริ่มจับคู่    →',command=lambda:asyncio.create_task(toggle()),
+        bg=mint,fg=bg,font=('Segoe UI',11,'bold'),relief='flat',cursor='hand2',pady=7)
+    button.pack(fill='x',pady=(14,0))
     if auto: root.after(250,button.invoke)
     try:
         while alive:

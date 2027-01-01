@@ -45,13 +45,74 @@ input{width:24vw;accent-color:var(--mint)}
 @media(orientation:portrait){main:before{top:47%}}
 @media(max-width:610px){strong{display:none}header{gap:4px;font-size:12px}button,select{padding:6px 4px}small{max-width:54px}#tools{gap:3px}input{width:19vw}}
 @media(max-width:380px){#stats{font-size:10px;gap:5px}} @media(max-width:500px){.focus #stats{font-size:10px}} </style>
-<header id="play"><strong>NexusLink</strong><small id="statusText">Offline</small><select id="profile" aria-label="โปรไฟล์"></select><button id="edit">จัดปุ่ม</button><button id="buzz" aria-label="สั่นเมื่อกดปุ่ม">สั่น</button><button id="mic">Mic off</button><button id="full">⛶ เต็มจอ</button></header>
+<style>
+body{background:#080f19;color:#ecf4ff}
+#play{gap:6px}
+header button,header select{border:1px solid #29394f;background:#152237;border-radius:10px;font-weight:600;white-space:nowrap}
+main{border:1px solid #28384e;background:radial-gradient(ellipse at 50% 0,#223852,transparent 70%),linear-gradient(135deg,#182536,#0d1622)}
+main:before{font-style:italic;color:#76f1c8}
+#mic{border-color:#3b695e;color:#89ffcc}
+#dock{display:flex;align-items:center;gap:6px;min-height:42px;justify-content:center}
+#dock button{padding:5px 11px;font-size:12px;border-radius:22px;color:#c9d7ed;background:#111d2c}
+#dock #wake[aria-pressed=true]{color:#76f1c8;border-color:#366757}
+#vu{width:76px;height:5px;background:#29394e;border-radius:9px;overflow:hidden}
+#level{height:100%;background:#76f1c8;transform-origin:left;transform:scaleX(0)}
+#night{position:fixed;inset:0;z-index:99;background:black;color:#82988e;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center;font-size:13px}
+#night[hidden],.focus #dock,#tools:not([hidden])~#dock{display:none}
+#night button{background:#09100e;border-color:#1b3029;color:#93b7a5;padding:10px 18px;border-radius:20px}
+#night #nightMic{font-size:17px;font-weight:700;color:#a0bcaf}
+#night #nightMic.on{color:#77be9d}
+#night small{margin:0;color:#849389}
+#nightText{max-width:300px}
+@media(max-height:440px){#dock{min-height:33px}#dock button{padding:3px 9px}html:not(.focus) #play{height:55px}}
+@media(max-width:440px){#play{gap:3px}#play button{font-size:11px;padding:6px 4px}#profile{font-size:13px}#statusText{font-size:9px}#vu{width:40px}}
+</style>
+<header id="play"><strong>NexusLink</strong><small id="statusText">Offline</small><select id="profile" aria-label="โปรไฟล์"></select><button id="edit">จัดปุ่ม</button><button id="buzz" aria-label="สั่นเมื่อกดปุ่ม">สั่น</button><button id="mic">เปิดไมค์</button><button id="full">⛶ เต็มจอ</button></header>
 <header id="tools" hidden><select id="choice" aria-label="เลือกปุ่ม"></select><input aria-label="ขนาด" id="size" type="range" min="55" max="190"><span id="pct"></span><button id="reset">รีเซ็ต</button><button id="cancel">ยกเลิก</button><button id="save">บันทึก</button></header>
 <main></main>
+<div id="dock"><div id="vu"><div id="level"></div></div><button id="wake">กันจอดับ</button><button id="dim">☾ ไมค์จอมืด</button></div>
+<section id="night" hidden><small>NEXUSLINK　/　MIC</small><button id="nightMic">เปิดไมค์</button><div id="nightText"></div><button id="back">กลับหน้าจอย</button></section>
 <div id="stats"><span>Ping <b id="ping">—</b></span><span>PC → OUT <b id="cable">—</b></span><span>Mic → OUT <b id="delay">—</b></span></div>
 <script>
 const $=q=>document.querySelector(q),statusEl=$('#statusText'),mic=$('#mic'),board=$('main'),profile=$('#profile'),choice=$('#choice'),slider=$('#size')
 let ws={},rate,ctx,stream,node,source,retries=0,retryTimer,leaving=false
+const wake=$('#wake'),night=$('#night'),nightMic=$('#nightMic')
+let keep=true,lock=null,asking=false,lastLevel=0,lastAudioTick=0
+function wakeUI(){
+ const awake=!!lock&&!lock.released
+ wake.setAttribute('aria-pressed',String(awake))
+ wake.textContent=awake?'☀ กันจอดับ ✓':!keep?'กันจอดับ · ปิด':!navigator.wakeLock?'ไม่รองรับกันจอดับ':asking?'กำลังขอสิทธิ์':!rate?'รอเชื่อมต่อ':'ลองกันจอดับอีกครั้ง'
+ $('#nightText').textContent=!rate?'ยังไม่ได้เชื่อมต่อ':awake?'กันจอดับอยู่ • อย่ากดล็อกจอ':'ยังกันจอดับไม่ได้ • อย่าล็อกจอ'
+}
+function dropWake(){
+ const old=lock;lock=null
+ if(old)old.release().catch(()=>{})
+ wakeUI()
+}
+async function holdScreen(){
+ if(!keep||!rate||document.hidden||leaving||asking||lock||!navigator.wakeLock){wakeUI();return}
+ asking=true;wakeUI()
+ try{
+   const handle=await navigator.wakeLock.request('screen')
+   if(!keep||!rate||document.hidden||leaving){await handle.release();return}
+   lock=handle
+   handle.addEventListener('release',()=>{if(lock===handle){lock=null;wakeUI()}})
+ }catch{}finally{asking=false;wakeUI()}
+}
+wake.onclick=()=>{
+ if(lock){keep=false;dropWake()}else{keep=true;holdScreen()}
+}
+$('#dim').onclick=()=>{release();night.hidden=false;keep=true;holdScreen()}
+$('#back').onclick=()=>{night.hidden=true;release();draw()}
+nightMic.onclick=()=>{if(!mic.disabled)mic.click()}
+function showMic(active){
+ mic.textContent=active?'ปิดไมค์':'เปิดไมค์'
+ mic.classList.toggle('on',active)
+ nightMic.textContent=active?'● ไมค์เปิดอยู่ · แตะเพื่อปิด':'เปิดไมค์'
+ nightMic.classList.toggle('on',active)
+ if(!active)$('#level').style.transform='scaleX(0)'
+}
+wakeUI()
 $('#play').insertBefore($('#stats'),$('#profile'))
 const ping=$('#ping'),delay=$('#delay')
 let pingId=0,probeStart=0,packetMs=0,lastReply=0
@@ -84,11 +145,11 @@ function connect(){
      delay.classList.toggle('slow',!!valid&&estimate>=50)
      return
    }
-   retries=0;rate=Number(e.data);statusEl.textContent='● Online';release();probe()
+   retries=0;rate=Number(e.data);statusEl.textContent='● Online';release();probe();holdScreen()
  }
  sock.onclose=()=>{
    if(sock!==ws)return
-   rate=0;release();stop();resetStats()
+   rate=0;release();stop();resetStats();dropWake()
    if(leaving)return
    if(++retries>16){statusEl.textContent='สแกนใหม่';return}
    statusEl.textContent='กำลังเชื่อมใหม่'
@@ -262,10 +323,29 @@ for(const name of ['fullscreenchange','webkitfullscreenchange'])document.addEven
 for(const name of ['dblclick','gesturestart','gesturechange','gestureend','touchstart','touchend']){
  board.addEventListener(name,e=>{if(e.cancelable)e.preventDefault()},{passive:false})
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)release()})
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){release();dropWake();return}
+ holdScreen()
+ if(!rate){retries=0;connect();return}
+ const previous=lastReply
+ setTimeout(()=>{if(!document.hidden&&rate&&previous===lastReply)ws.close()},3500)
+ if(ctx&&stream){
+   if(stream.getAudioTracks()[0]?.readyState==='ended')stop()
+   else{
+     const original=ctx
+     original.resume().catch(()=>{})
+     setTimeout(()=>{
+       if(!document.hidden&&ctx===original&&stream&&performance.now()-lastAudioTick>2000){
+         stop();statusEl.textContent='เปิดไมค์ใหม่';wakeUI()
+       }
+     },2400)
+   }
+ }
+ probe()
+})
 onblur=release
 oncontextmenu=e=>e.preventDefault()
-onpagehide=()=>{leaving=true;clearTimeout(retryTimer);release();stop();ws.close?.()}
+onpagehide=()=>{leaving=true;dropWake();clearTimeout(retryTimer);release();stop();ws.close?.()}
 setInterval(send,120)
 load()
 connect()
@@ -275,11 +355,12 @@ function stop(){
  packetMs=0;cable.textContent=delay.textContent='—'
  source?.disconnect();source=null
  stream?.getTracks().forEach(t=>t.stop());ctx?.close();ctx=stream=null
- mic.textContent='Mic off';mic.className=''
+ showMic(false)
 }
 mic.onclick=async()=>{
  if(ctx)return stop()
  if(!rate)return
+ holdScreen()
  mic.disabled=true
  release()
  try{
@@ -289,12 +370,21 @@ mic.onclick=async()=>{
  const input=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,noiseSuppression:true}})
  if(ctx!==audio){input.getTracks().forEach(t=>t.stop());return}
  stream=input
+ input.getAudioTracks()[0]?.addEventListener('ended',()=>{if(stream===input)stop()})
  if(!rate||ctx.sampleRate!==rate)throw Error('Audio unavailable')
  source=ctx.createMediaStreamSource(stream)
  function transmit(buf){
    if(audio!==ctx||!rate||ws.readyState!==1||ws.bufferedAmount>=8192)return
    packetMs=buf.byteLength*500/rate
+   lastAudioTick=performance.now()
    ws.send(buf)
+   const now=performance.now()
+   if(!night.hidden||now-lastLevel<65)return
+   lastLevel=now
+   const pcm=new Int16Array(buf)
+   let peak=0
+   for(let i=0;i<pcm.length;i+=4)peak=Math.max(peak,Math.abs(pcm[i]))
+   $('#level').style.transform='scaleX('+Math.min(1,Math.sqrt(peak/18000))+')'
  }
  try{
    const code=`class Capture extends AudioWorkletProcessor{
@@ -324,10 +414,11 @@ mic.onclick=async()=>{
    node.onaudioprocess=e=>transmit(Int16Array.from(e.inputBuffer.getChannelData(0),v=>Math.max(-1,Math.min(1,v))*32767).buffer)
  }
  source.connect(node);node.connect(ctx.destination)
- mic.textContent='Mic on';mic.className='on'
+ showMic(true)
  }catch(e){stop();alert(e.message)}finally{mic.disabled=false}
 }
 </script></html>
+
 
 
 
