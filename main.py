@@ -77,6 +77,7 @@ class Session:
     def __init__(self):
         self.keys=set()
         self.buf=bytearray()
+        self.primed=False
         self.active=False
         self.enabled=False
         self.xbox=None
@@ -87,7 +88,7 @@ class Session:
         self.queue_ms=None
         self.marker=None
         self.peak=0
-        self.limit_ms=15
+        self.limit_ms=160
     def update(self,state):
         new=set(state.partition('|')[0])&set(KEYS) if self.enabled else set()
         if self.xbox:
@@ -100,6 +101,10 @@ class Session:
         self.keys=new
     def render(self,out,frames,t,status):
         n=frames*2
+        if not self.primed and len(self.buf)<max(n,int(self.rate*.08)):
+            out[:]=bytes(n*self.channels)
+            return
+        self.primed=len(self.buf)>=n
         data=self.buf[:n]
         del self.buf[:n]
         if self.marker:
@@ -129,10 +134,7 @@ class Session:
             self.status('Connected  •  '+req.remote)
             loop=asyncio.get_running_loop()
             last_audio=0
-            last_tune=0
-            last_arrival=None
-            jitter=0
-            self.limit_ms=15
+            self.limit_ms=160
             self.queue_ms=None
             self.marker=None
             pending=None
@@ -160,9 +162,9 @@ class Session:
                         if self.monitor:self.monitor.close()
                         pending=None
                         self.buf.clear()
+                        self.primed=False
                         self.queue_ms=None
                         self.marker=None
-                        last_arrival=None
                         continue
                     if release_timer: release_timer.cancel()
                     self.update(msg.data)
@@ -172,13 +174,7 @@ class Session:
                     if msg.data and len(msg.data)%2==0:
                         if self.monitor:self.monitor.feed(msg.data)
                         now=loop.time()
-                        if last_arrival is not None:
-                            gap=abs(1000*(now-last_arrival)-500*len(msg.data)/self.rate)
-                            jitter+=.08*(min(40,gap)-jitter)
-                        last_audio=last_arrival=now
-                        if now-last_tune>.25:
-                            self.limit_ms=min(36,10+1.1*jitter)
-                            last_tune=now
+                        last_audio=now
                         self.peak=max(self.peak,max(map(abs,memoryview(msg.data).cast('h'))))
                         cap=max(len(msg.data),2*int(self.rate*self.limit_ms/1000))
                         self.buf.extend(msg.data)
@@ -192,6 +188,7 @@ class Session:
             if self.monitor:self.monitor.close()
             self.update('')
             self.buf.clear()
+            self.primed=False
             self.active=False
             self.status('Ready to scan')
         return ws
@@ -199,24 +196,13 @@ class Session:
 def open_output(s,d):
     options=dict(device=d['index'],channels=s.channels,dtype='int16',
                  samplerate=s.rate,callback=s.render)
-    fast=(d['name'].lower().startswith('cable input') and
-          sd.query_hostapis(d['hostapi'])['name']=='Windows WASAPI')
-    if fast:
-        candidate=None
-        try:
-            candidate=sd.RawOutputStream(**options,blocksize=128,latency=.001,
-                    extra_settings=sd.WasapiSettings(exclusive=True))
-            candidate.start()
-            return candidate,'WASAPI • 128'
-        except (sd.PortAudioError,ValueError):
-            if candidate is not None: candidate.close()
     normal=sd.RawOutputStream(**options,latency='low')
     normal.start()
     return normal,'Shared'
 
 async def main():
     root=tk.Tk()
-    root.title('NexusLink  /  1.5 beta')
+    root.title('NexusLink  /  1.5.1 beta')
     bg='#0c1425'
     root.configure(bg=bg,padx=24,pady=14)
     def label(s,size=11,color='#b0c3df'):
@@ -358,5 +344,6 @@ async def main():
 if __name__=='__main__':
     try: asyncio.run(main())
     except Exception as e: messagebox.showerror('NexusLink',str(e))
+
 
 

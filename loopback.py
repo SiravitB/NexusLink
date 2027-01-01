@@ -50,12 +50,14 @@ class Loopback:
         self.failed=False
         self.headphones=None
         self.preview=bytearray()
+        self.ready=False
 
     def listen(self,enable):
         if self.headphones is not None:
             self.headphones.close()
             self.headphones=None
         self.preview.clear()
+        self.ready=False
         if not enable:return
         default=sd.query_devices(kind='output')
         name=default['name'].lower()
@@ -72,6 +74,10 @@ class Loopback:
 
     def play(self,out,frames,t,status):
         n=frames*4
+        if not self.ready and len(self.preview)<max(n,int(self.rate*.08)):
+            out[:]=bytes(n)
+            return
+        self.ready=len(self.preview)>=n
         block=bytes(self.preview[:n])
         del self.preview[:n]
         out[:]=block.ljust(n,b'\0')
@@ -111,4 +117,5 @@ class Loopback:
         self.sent.clear()
         self.returned.clear()
         self.preview.clear()
+        self.ready=False
         self.failed=False

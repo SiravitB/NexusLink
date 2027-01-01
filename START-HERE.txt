@@ -1,13 +1,17 @@
-﻿NexusLink 1.5 beta • Windows x64
+﻿NexusLink 1.5.1 beta • Windows x64
+
+รุ่นแก้เสียงซ่า • เลือก Shared อัตโนมัติ ถ้าเคยปรับ VB-CABLE ให้เลือก Latency > Set Current Latency: 7168 smp (default) ใน VB-CABLE Control Panel ก่อนทดสอบ ไม่ต้องติดตั้งไดรเวอร์ซ้ำ
 
 เริ่มต้น
-1. แตก ZIP ใหญ่ก่อน หากใช้ NexusLink รุ่นก่อนและมีไดรเวอร์แล้ว เปิด NexusLink15.exe ได้เลย ไม่ต้องติดตั้ง Python หรือแอปบนมือถือ
+1. แตก ZIP ใหญ่ก่อน หากใช้ NexusLink รุ่นก่อนและมีไดรเวอร์แล้ว เปิด NexusLink151.exe ได้เลย ไม่ต้องติดตั้ง Python หรือแอปบนมือถือ
 2. ใช้ไมค์ครั้งแรก ให้แตก Drivers/VBCABLE_Driver_Pack46.zip แล้วคลิกขวา VBCABLE_Setup_x64.exe เลือก Run as administrator > Install Driver รีสตาร์ตตามคำแนะนำผู้ผลิต จากนั้นตรวจว่าเสียงออกยังเป็นหูฟังเดิม
 3. ถ้าจะใช้จอย Xbox จำลอง ให้ติดตั้ง Drivers/ViGEmBus_1.22.0_x64_x86_arm64.exe แยกครั้งแรก ไดรเวอร์นี้ยุติการดูแลแล้ว หากไม่ต้องการติดตั้งให้เลือก Mic only หรือ Keyboard
-4. เปิด NexusLink15.exe เลือก IP เครือข่ายเดียวกับมือถือ เลือก CABLE Input ของ VB-Audio และโหมดที่ต้องการ กด Start pairing ใช้เฉพาะเครือข่ายส่วนตัว ตรวจ IP และลายนิ้วมือใบรับรองก่อนยอมรับ เก็บ QR ไว้เฉพาะผู้ใช้ อย่าแชร์หรือเปิดพอร์ตออกอินเทอร์เน็ต
+4. เปิด NexusLink151.exe เลือก IP เครือข่ายเดียวกับมือถือ เลือก CABLE Input ของ VB-Audio และโหมดที่ต้องการ กด Start pairing ใช้เฉพาะเครือข่ายส่วนตัว ตรวจ IP และลายนิ้วมือใบรับรองก่อนยอมรับ เก็บ QR ไว้เฉพาะผู้ใช้ อย่าแชร์หรือเปิดพอร์ตออกอินเทอร์เน็ต
 5. สแกน QR เปิด Mic บนมือถือ อนุญาตไมค์ พูดต่อเนื่องสัก 2–3 วินาที ใน Discord หรือ Steam เลือกไมค์ CABLE Output ส่วนหูฟังใช้ของคอมตามเดิม
 
-6. ต้องการได้ยินเสียงตัวเอง ให้เสียบหูฟังและติ๊ก ฟังเสียงตัวเองผ่านหูฟัง ใน NexusLink บนคอมหลังเริ่มจับคู่ ค่าเริ่มต้นปิดเพื่อเลี่ยงเสียงหอน การเอาติ๊กออกจะไม่ตัดเสียงที่เข้า Discord หรือ Steam
+6. ต้องการได้ยินเสียงตัวเอง ให้เสียบหูฟังและติ๊ก ฟังเสียงตัวเองผ่านหูฟัง ใน NexusLink บนคอมหลังเริ่มจับคู่ ค่ารุ่นแก้เสียงซ่า • เลือก Shared อัตโนมัติ ถ้าเคยปรับ VB-CABLE ให้เลือก Latency > Set Current Latency: 7168 smp (default) ใน VB-CABLE Control Panel ก่อนทดสอบ ไม่ต้องติดตั้งไดรเวอร์ซ้ำ
+
+เริ่มต้นปิดเพื่อเลี่ยงเสียงหอน การเอาติ๊กออกจะไม่ตัดเสียงที่เข้า Discord หรือ Steam
 
 ตัวเลขบนมือถือ (ms)
 Ping = เวลารับส่งไปกลับระหว่างมือถือกับคอม
@@ -19,4 +23,5 @@ Mic → OUT ≈ = PC → OUT + Ping หารสอง + เวลารวม�
 ที่มา
 VB-CABLE เป็น Donationware ของ VB-Audio รับการสนับสนุนที่ https://vb-audio.com/Cable/ และ www.vb-cable.com เก็บแพ็กเกจต้นฉบับไว้โดยไม่แก้ไข อ่านเงื่อนไขใน readme.txt ของแพ็กเกจ
 ViGEmBus https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0 และ ViGEmClient https://github.com/nefarius/ViGEmClient ดูใบอนุญาตใน Drivers
+
 

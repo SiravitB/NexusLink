@@ -30,6 +30,9 @@ class PreviewTest(unittest.TestCase):
         loop.capture(block,2,None,None)
         out=bytearray(12)
         loop.play(out,3,None,None)
+        self.assertEqual(out,bytes(12))
+        loop.ready=True
+        loop.play(out,3,None,None)
         self.assertEqual(np.frombuffer(out,'<i2').tolist(),[1000,-2000,4000,-3000,0,0])
         self.assertFalse(loop.preview)
 

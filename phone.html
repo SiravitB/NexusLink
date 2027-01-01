@@ -286,27 +286,27 @@ mic.onclick=async()=>{
  const audio=ctx=new AudioContext({sampleRate:rate,latencyHint:'interactive'})
  await audio.resume()
  if(ctx!==audio)return
- const input=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,latency:{ideal:.005},noiseSuppression:false,echoCancellation:false,autoGainControl:false}})
+ const input=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,noiseSuppression:true}})
  if(ctx!==audio){input.getTracks().forEach(t=>t.stop());return}
  stream=input
  if(!rate||ctx.sampleRate!==rate)throw Error('Audio unavailable')
  source=ctx.createMediaStreamSource(stream)
  function transmit(buf){
-   if(audio!==ctx||!rate||ws.readyState!==1||ws.bufferedAmount>rate*.024)return
+   if(audio!==ctx||!rate||ws.readyState!==1||ws.bufferedAmount>=8192)return
    packetMs=buf.byteLength*500/rate
    ws.send(buf)
  }
  try{
    const code=`class Capture extends AudioWorkletProcessor{
-    constructor(){super();this.pcm=new Int16Array(128);this.n=0}
+    constructor(){super();this.pcm=new Int16Array(1024);this.n=0}
     process(inputs){
      const data=inputs[0][0]
      if(data)for(let i=0;i<data.length;i++){
       this.pcm[this.n++]=Math.max(-1,Math.min(1,data[i]))*32767
-      if(this.n===128){
+      if(this.n===1024){
        const buf=this.pcm.buffer
        this.port.postMessage(buf,[buf])
-       this.pcm=new Int16Array(128);this.n=0
+       this.pcm=new Int16Array(1024);this.n=0
       }
      }
      return true
@@ -320,7 +320,7 @@ mic.onclick=async()=>{
    node.port.onmessage=e=>transmit(e.data)
  }catch{
    if(ctx!==audio)return
-   node=audio.createScriptProcessor(256,1,1)
+   node=audio.createScriptProcessor(1024,1,1)
    node.onaudioprocess=e=>transmit(Int16Array.from(e.inputBuffer.getChannelData(0),v=>Math.max(-1,Math.min(1,v))*32767).buffer)
  }
  source.connect(node);node.connect(ctx.destination)
@@ -328,6 +328,7 @@ mic.onclick=async()=>{
  }catch(e){stop();alert(e.message)}finally{mic.disabled=false}
 }
 </script></html>
+
 
 
 
