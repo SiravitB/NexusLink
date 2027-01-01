@@ -1,3 +1,15 @@
+# NexusLink 1.5 Beta · Windows x64
+
+ดาวน์โหลด **NexusLink15-Full.zip** จาก [GitHub Releases](https://github.com/SiravitB/NexusLink/releases/tag/v1.5.0-beta) แล้วอ่าน [START-HERE.txt](START-HERE.txt) ก่อนใช้ ไดรเวอร์ใน ZIP แยกติดตั้งตามฟีเจอร์ที่ต้องการ
+
+## ตรวจและฟังเสียงไมค์
+เลือก CABLE Input ใน NexusLink และ CABLE Output เป็นไมค์ใน Discord หรือ Steam คงอุปกรณ์ฟังเสียงปกติของ Windows เป็นหูฟัง กด Start pairing สแกน QR เปิด Mic จากมือถือและลองพูด
+- ต้องการฟังเสียงตัวเองให้ติ๊ก **ฟังเสียงตัวเองผ่านหูฟัง** ที่หน้าต่างคอม โปรแกรมจะเล่นเสียงจาก CABLE Output ที่ระดับครึ่งหนึ่งเฉพาะเมื่อมือถือส่งเสียง ห้ามเลือกสายเสมือนเป็นหูฟัง ใช้หูฟังแทนลำโพงเพื่อป้องกันเสียงหอน
+- ปิดการฟังซ้ำเมื่อใช้งานแชตจริงได้ โดยไม่ปิดไมค์ หลีกเลี่ยงการเปิดฟังพร้อมกับการทดสอบไมค์ในแอปอื่น
+- **PC → OUT** วัดจากการจับคู่สัญญาณที่คอมรับกับเสียงจาก CABLE Output โดยใช้หน่วยความจำชั่วคราว **Mic → OUT** รวมเวลาส่งโดยประมาณ ไม่รวมการประมวลผลของแอปแชต
+- ขีดหมายถึงยังจับคู่ไม่ได้ เช่น ตอนเงียบหรือสัญญาณซ้ำ ไม่มีการเก็บเสียงเป็นไฟล์
+
+## รุ่นก่อนหน้า
 # NexusLink 1.4 beta · Windows x64
 เปิด NexusLink14.exe เลือก IP วงเดียวกับมือถือและ CABLE Input (VB-Audio Virtual Cable) จากนั้นกด Start pairing สแกน QR และกด Mic off เพื่อเปิดไมค์ ตั้งไมค์ใน Discord หรือ Steam เป็น CABLE Output และใช้หูฟังคอมตามเดิม
 
@@ -39,6 +51,7 @@ python main.py
 Build from this directory with PyInstaller on Windows
 python -m PyInstaller --onefile --windowed --name NexusLink --add-data "phone.html;." --add-binary "ViGEmClient.dll;." main.py
 ViGEmClient.dll from vgamepad 0.2.0 x64 https://pypi.org/project/vgamepad/0.2.0/ — https://github.com/nefarius/ViGEmClient
+
 
 
 

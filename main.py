@@ -4,6 +4,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from aiohttp import web, WSMsgType
 import sounddevice as sd
+from loopback import Loopback,measure
 import qrcode
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
@@ -82,6 +83,7 @@ class Session:
         self.rate=48000
         self.channels=2
         self.output_ms=None
+        self.monitor=None
         self.queue_ms=None
         self.marker=None
         self.peak=0
@@ -133,6 +135,8 @@ class Session:
             self.limit_ms=15
             self.queue_ms=None
             self.marker=None
+            pending=None
+            sampled=0
             while True:
                 try: msg=await ws.receive(timeout=60)
                 except asyncio.TimeoutError: break
@@ -143,9 +147,18 @@ class Session:
                             delay=-1
                             if self.output_ms is not None and self.queue_ms is not None and loop.time()-last_audio<.5:
                                 delay=round(self.queue_ms+self.output_ms,2)
-                            await ws.send_str(f'pong:{tag}:{delay}')
+                            cable=-1
+                            if self.monitor and loop.time()-last_audio<.5:
+                                if pending and pending.done() and loop.time()-sampled<1.8:
+                                    cable=pending.result() or -1
+                                if loop.time()-sampled>.75 and (pending is None or pending.done()):
+                                    sampled=loop.time()
+                                    pending=loop.run_in_executor(None,measure,*self.monitor.snapshot())
+                            await ws.send_str(f'pong:{tag}:{delay}:{cable}')
                         continue
                     if msg.data=='mic:off':
+                        if self.monitor:self.monitor.close()
+                        pending=None
                         self.buf.clear()
                         self.queue_ms=None
                         self.marker=None
@@ -157,6 +170,7 @@ class Session:
                     release_timer=asyncio.get_running_loop().call_later(.65,self.update,'')
                 elif msg.type==WSMsgType.BINARY:
                     if msg.data and len(msg.data)%2==0:
+                        if self.monitor:self.monitor.feed(msg.data)
                         now=loop.time()
                         if last_arrival is not None:
                             gap=abs(1000*(now-last_arrival)-500*len(msg.data)/self.rate)
@@ -175,6 +189,7 @@ class Session:
                 else: break
         finally:
             if release_timer: release_timer.cancel()
+            if self.monitor:self.monitor.close()
             self.update('')
             self.buf.clear()
             self.active=False
@@ -201,7 +216,7 @@ def open_output(s,d):
 
 async def main():
     root=tk.Tk()
-    root.title('NexusLink  /  1.4 beta')
+    root.title('NexusLink  /  1.5 beta')
     bg='#0c1425'
     root.configure(bg=bg,padx=24,pady=14)
     def label(s,size=11,color='#b0c3df'):
@@ -220,7 +235,7 @@ async def main():
             ips.sort(key=lambda address: address!=preferred)
     except OSError:
         pass
-    auto=len(sys.argv)==3 and sys.argv[1]=='--pair' and sys.argv[2] in ips
+    auto=len(sys.argv)>=3 and sys.argv[1]=='--pair' and sys.argv[2] in ips
     def combo(items):
         c=ttk.Combobox(root,values=items,width=52,state='readonly')
         c.current(0)
@@ -246,6 +261,19 @@ async def main():
     info=label('',9)
     meter=ttk.Progressbar(root,length=300,maximum=100)
     meter.pack(pady=6)
+    listening=tk.BooleanVar(value=False)
+    def set_preview():
+        if not s.monitor:return
+        try:
+            name=s.monitor.listen(listening.get())
+            preview.config(text='ฟังเสียงตัวเอง • '+name[:29] if name else 'ฟังเสียงตัวเองผ่านหูฟัง')
+        except Exception as error:
+            listening.set(False)
+            s.monitor.listen(False)
+            messagebox.showerror('Headphones',str(error))
+    preview=ttk.Checkbutton(root,text='ฟังเสียงตัวเองผ่านหูฟัง',variable=listening,
+                            command=set_preview,state='disabled')
+    preview.pack(pady=2)
     runner=stream=None
     alive=True
     def quit_app():
@@ -272,6 +300,8 @@ async def main():
                 d=devices[audio.current()-1]
                 s.rate=int(d['default_samplerate'])
                 s.channels=min(2,d['max_output_channels'])
+                if d['name'].lower().startswith('cable input'):
+                    s.monitor=Loopback(s.rate)
                 stream,backend=open_output(s,d)
                 s.status=lambda v:status.configure(text=v+'  /  '+backend)
                 s.output_ms=1000*stream.latency
@@ -291,6 +321,11 @@ async def main():
                     if on: canvas.create_rectangle(off+x*b,off+y*b,off+x*b+b,off+y*b+b,fill=bg,width=0)
             info.config(text=s.origin+'   •   SHA-256\n'+fp[:47]+'\n'+fp[48:])
             s.status('Ready to scan')
+            if s.monitor:
+                preview.config(state='normal')
+                if auto and '--listen' in sys.argv[3:]:
+                    listening.set(True)
+                    set_preview()
             addr.config(state='disabled')
             audio.config(state='disabled')
             button.config(text='Stop & exit')
@@ -314,6 +349,9 @@ async def main():
         s.update('')
         if s.xbox: s.xbox.close()
         if stream: stream.close()
+        if s.monitor:
+            s.monitor.close()
+            s.monitor.listen(False)
         if runner: await runner.cleanup()
         root.destroy()
 
