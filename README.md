@@ -1,3 +1,12 @@
+# NexusLink 1.4 beta · Windows x64
+เปิด NexusLink14.exe เลือก IP วงเดียวกับมือถือและ CABLE Input (VB-Audio Virtual Cable) จากนั้นกด Start pairing สแกน QR และกด Mic off เพื่อเปิดไมค์ ตั้งไมค์ใน Discord หรือ Steam เป็น CABLE Output และใช้หูฟังคอมตามเดิม
+
+- Ping แสดงเวลารับส่งกลับระหว่างเบราว์เซอร์กับคอมผ่าน WebSocket ทุกวินาที
+- Latency → PC ประมาณจากเวลารวมตัวอย่างเสียงหนึ่งชุด บวกครึ่งหนึ่งของ Ping เวลารอส่งเสียงบนคอม และค่า latency ที่ไดรเวอร์ส่งออกแจ้ง ไม่รวมการรับเสียงก่อน AudioWorklet เวลาภายในสายเสมือนฝั่งรับ และ Discord หรือ Steam ขีดหมายถึงยังไม่มีข้อมูลหรือเลือก Meter only
+- AudioWorklet ส่ง PCM ครั้งละ 128 ตัวอย่าง ใช้ ScriptProcessor 256 เป็นทางสำรอง ขอปิดการประมวลผลเสียงของเบราว์เซอร์เพื่อลดความหน่วง แนะนำให้ใช้หูฟัง
+- WASAPI 128 ใช้ CABLE Input แบบ exclusive ระหว่างเปิดเซิร์ฟเวอร์ ถ้าเปิดไม่ได้จะลอง shared การเลือกปลายทาง MME ใช้ shared
+- ทดสอบด้วย Chrome และสัญญาณสังเคราะห์บนคอมเครื่องเดียวผ่าน CABLE Output ที่ 48 kHz และ VB-CABLE Current Latency 768 samples ตัวอย่างสองรอบ รอบละ 12 ครั้ง ได้มัธยฐาน 45.7 และ 54.9 ms ผลบนมือถือขึ้นกับอุปกรณ์และ Wi-Fi ไม่รับประกันต่ำกว่า 50 ms
+- การปรับ VB-CABLE ใช้เฉพาะรอบนี้ หากค่าเปลี่ยนหลังรีสตาร์ต ปรับได้ใน VB-CABLE Control Panel > Latency > 3x 256 หากเสียงขาดลอง 3x 512 หรือค่าเดิม 7168
 ## NexusLink 1.3
 กดเต็มจอเพื่อใช้ผังแนวนอนอัตโนมัติ หากเบราว์เซอร์ไม่อนุญาตให้ล็อกแนวจอ ตัวจอยจะหมุนในหน้าเว็บแทน กดออกเพื่อกลับแนวปกติ
 มือถือที่รองรับ navigator.vibrate จะได้รับคำสั่งสั่น 10 มิลลิวินาทีต่อการแตะปุ่ม รวม D-pad และไก ไม่สั่นเมื่อเลื่อนก้านหรือจัดปุ่ม ปิดได้ด้วยปุ่ม สั่น ก่อนเข้าเต็มจอ ระบบจำไว้ในเบราว์เซอร์เดิม ถ้าขึ้น สั่น — แสดงว่าไม่มี API นี้ การสั่นจริงขึ้นอยู่กับเครื่องและการตั้งค่าระบบ
@@ -30,6 +39,7 @@ python main.py
 Build from this directory with PyInstaller on Windows
 python -m PyInstaller --onefile --windowed --name NexusLink --add-data "phone.html;." --add-binary "ViGEmClient.dll;." main.py
 ViGEmClient.dll from vgamepad 0.2.0 x64 https://pypi.org/project/vgamepad/0.2.0/ — https://github.com/nefarius/ViGEmClient
+
 
 
 

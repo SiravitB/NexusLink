@@ -1,4 +1,4 @@
-import asyncio, socket, ipaddress, ssl, secrets, tempfile, datetime, ctypes, sys
+import asyncio, socket, ipaddress, ssl, secrets, tempfile, datetime, ctypes, sys,time
 from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, messagebox
@@ -81,6 +81,11 @@ class Session:
         self.xbox=None
         self.rate=48000
         self.channels=2
+        self.output_ms=None
+        self.queue_ms=None
+        self.marker=None
+        self.peak=0
+        self.limit_ms=15
     def update(self,state):
         new=set(state.partition('|')[0])&set(KEYS) if self.enabled else set()
         if self.xbox:
@@ -95,6 +100,13 @@ class Session:
         n=frames*2
         data=self.buf[:n]
         del self.buf[:n]
+        if self.marker:
+            offset,stamp=self.marker
+            if offset<len(data):
+                wait=(time.perf_counter()-stamp)*1000+offset*500/self.rate
+                self.queue_ms=wait if self.queue_ms is None else .8*self.queue_ms+.2*wait
+                self.marker=None
+            else: self.marker=(offset-len(data),stamp)
         data.extend(bytes(n-len(data)))
         if self.channels==1: out[:]=bytes(data)
         else:
@@ -113,18 +125,53 @@ class Session:
                 return ws
             await ws.send_str(str(self.rate))
             self.status('Connected  •  '+req.remote)
+            loop=asyncio.get_running_loop()
+            last_audio=0
+            last_tune=0
+            last_arrival=None
+            jitter=0
+            self.limit_ms=15
+            self.queue_ms=None
+            self.marker=None
             while True:
                 try: msg=await ws.receive(timeout=60)
                 except asyncio.TimeoutError: break
                 if msg.type==WSMsgType.TEXT:
+                    if msg.data.startswith('ping:'):
+                        tag=msg.data[5:24]
+                        if tag.isdecimal():
+                            delay=-1
+                            if self.output_ms is not None and self.queue_ms is not None and loop.time()-last_audio<.5:
+                                delay=round(self.queue_ms+self.output_ms,2)
+                            await ws.send_str(f'pong:{tag}:{delay}')
+                        continue
+                    if msg.data=='mic:off':
+                        self.buf.clear()
+                        self.queue_ms=None
+                        self.marker=None
+                        last_arrival=None
+                        continue
                     if release_timer: release_timer.cancel()
                     self.update(msg.data)
                     # Release stale inputs even while microphone packets continue.
                     release_timer=asyncio.get_running_loop().call_later(.65,self.update,'')
                 elif msg.type==WSMsgType.BINARY:
-                    if len(msg.data)%2==0:
+                    if msg.data and len(msg.data)%2==0:
+                        now=loop.time()
+                        if last_arrival is not None:
+                            gap=abs(1000*(now-last_arrival)-500*len(msg.data)/self.rate)
+                            jitter+=.08*(min(40,gap)-jitter)
+                        last_audio=last_arrival=now
+                        if now-last_tune>.25:
+                            self.limit_ms=min(36,10+1.1*jitter)
+                            last_tune=now
+                        self.peak=max(self.peak,max(map(abs,memoryview(msg.data).cast('h'))))
+                        cap=max(len(msg.data),2*int(self.rate*self.limit_ms/1000))
                         self.buf.extend(msg.data)
-                        del self.buf[:-int(self.rate*.16)//2*2]
+                        if len(self.buf)>cap: self.marker=None
+                        del self.buf[:-cap]
+                        if not self.marker:
+                            self.marker=(max(0,len(self.buf)-len(msg.data)),time.perf_counter())
                 else: break
         finally:
             if release_timer: release_timer.cancel()
@@ -134,9 +181,27 @@ class Session:
             self.status('Ready to scan')
         return ws
 
+def open_output(s,d):
+    options=dict(device=d['index'],channels=s.channels,dtype='int16',
+                 samplerate=s.rate,callback=s.render)
+    fast=(d['name'].lower().startswith('cable input') and
+          sd.query_hostapis(d['hostapi'])['name']=='Windows WASAPI')
+    if fast:
+        candidate=None
+        try:
+            candidate=sd.RawOutputStream(**options,blocksize=128,latency=.001,
+                    extra_settings=sd.WasapiSettings(exclusive=True))
+            candidate.start()
+            return candidate,'WASAPI • 128'
+        except (sd.PortAudioError,ValueError):
+            if candidate is not None: candidate.close()
+    normal=sd.RawOutputStream(**options,latency='low')
+    normal.start()
+    return normal,'Shared'
+
 async def main():
     root=tk.Tk()
-    root.title('NexusLink  /  1.3.1 beta')
+    root.title('NexusLink  /  1.4 beta')
     bg='#0c1425'
     root.configure(bg=bg,padx=24,pady=14)
     def label(s,size=11,color='#b0c3df'):
@@ -169,7 +234,9 @@ async def main():
     label('Audio destination  /  เลือก CABLE Input')
     audio=combo(['Meter only • ไม่ส่งเสียงออก']+[str(d['index'])+'  '+d['name'] for d in devices])
     for i,d in enumerate(devices):
-        if d['name'].lower().startswith('cable input'): audio.current(i+1)
+        if d['name'].lower().startswith('cable input'):
+            audio.current(i+1)
+            if sd.query_hostapis(d['hostapi'])['name']=='Windows WASAPI': break
     s=Session()
     status=label('Select network and start',12,'#67f6cc')
     s.status=lambda v:status.configure(text=v)
@@ -205,9 +272,9 @@ async def main():
                 d=devices[audio.current()-1]
                 s.rate=int(d['default_samplerate'])
                 s.channels=min(2,d['max_output_channels'])
-                stream=sd.RawOutputStream(device=d['index'],channels=s.channels,dtype='int16',
-                    samplerate=s.rate,latency='low',callback=s.render)
-                stream.start()
+                stream,backend=open_output(s,d)
+                s.status=lambda v:status.configure(text=v+'  /  '+backend)
+                s.output_ms=1000*stream.latency
             app=web.Application()
             app.router.add_get('/',page)
             app.router.add_get('/link',s.connect)
@@ -238,8 +305,8 @@ async def main():
     try:
         while alive:
             root.update()
-            recent=bytes(s.buf[-2048:])
-            meter['value']=max((abs(v) for v in memoryview(recent).cast('h')),default=0)/327
+            meter['value']=s.peak/327
+            s.peak*=.88
             if not stream: s.buf.clear()
             await asyncio.sleep(.012)
     finally:
@@ -253,4 +320,5 @@ async def main():
 if __name__=='__main__':
     try: asyncio.run(main())
     except Exception as e: messagebox.showerror('NexusLink',str(e))
+
 

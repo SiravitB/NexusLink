@@ -29,7 +29,12 @@ main button.on:not(.axis){background:var(--ink,var(--mint));color:#0a0f14;transf
 [hidden]{display:none}select{max-width:23vw;font-size:16px}
 input{width:24vw;accent-color:var(--mint)}
 .focus #play{position:absolute;right:max(10px,env(safe-area-inset-right));top:env(safe-area-inset-top);z-index:5;height:35px}
-.focus #play>:not(#full){display:none}
+.focus #play>:not(#full):not(#stats){display:none}
+#stats{display:flex;gap:10px;font:600 11px system-ui;font-variant-numeric:tabular-nums;color:#a0b2c9;white-space:nowrap}
+#stats b{color:var(--mint)}
+#stats b.slow{color:#ffbc68}
+@media(max-width:850px){#play strong{display:none}}
+@media(max-width:700px){html:not(.focus) #play{height:72px;flex-wrap:wrap;align-content:center;justify-content:center;row-gap:3px}html:not(.focus) #stats{order:9;flex-basis:100%;justify-content:center}#statusText{margin-right:0}}
 .focus #full{font-size:11px;padding:4px 8px;opacity:.85}
 .focus main:not(.edit){margin-top:32px}
 .turned body{position:fixed;left:100%;top:0;width:100vh;width:100dvh;height:100vw;height:100dvw;transform-origin:0 0;transform:rotate(90deg);padding:env(safe-area-inset-right) max(8px,env(safe-area-inset-bottom)) env(safe-area-inset-left) max(8px,env(safe-area-inset-top))}
@@ -43,9 +48,21 @@ input{width:24vw;accent-color:var(--mint)}
 <header id="play"><strong>NexusLink</strong><small id="statusText">Offline</small><select id="profile" aria-label="โปรไฟล์"></select><button id="edit">จัดปุ่ม</button><button id="buzz" aria-label="สั่นเมื่อกดปุ่ม">สั่น</button><button id="mic">Mic off</button><button id="full">⛶ เต็มจอ</button></header>
 <header id="tools" hidden><select id="choice" aria-label="เลือกปุ่ม"></select><input aria-label="ขนาด" id="size" type="range" min="55" max="190"><span id="pct"></span><button id="reset">รีเซ็ต</button><button id="cancel">ยกเลิก</button><button id="save">บันทึก</button></header>
 <main></main>
+<div id="stats"><span>Ping <b id="ping">—</b></span><span>Latency → PC <b id="delay">—</b></span></div>
 <script>
 const $=q=>document.querySelector(q),statusEl=$('#statusText'),mic=$('#mic'),board=$('main'),profile=$('#profile'),choice=$('#choice'),slider=$('#size')
 let ws={},rate,ctx,stream,node,source,retries=0,retryTimer,leaving=false
+$('#play').insertBefore($('#stats'),$('#profile'))
+const ping=$('#ping'),delay=$('#delay')
+let pingId=0,probeStart=0,packetMs=0,lastReply=0
+function resetStats(){ping.textContent=delay.textContent='—';delay.classList.remove('slow')}
+function probe(){
+ if(!rate||ws.readyState!==1)return
+ if(performance.now()-lastReply>2600)resetStats()
+ probeStart=performance.now()
+ ws.send('ping:'+ ++pingId)
+}
+setInterval(probe,1000)
 function connect(){
  if(leaving||location.protocol!=='https:'||ws.readyState===0||ws.readyState===1)return
  clearTimeout(retryTimer)
@@ -53,11 +70,23 @@ function connect(){
  sock.onopen=()=>sock.send(location.hash.slice(1))
  sock.onmessage=e=>{
    if(sock!==ws)return
-   retries=0;rate=Number(e.data);statusEl.textContent='● Online';release()
+   if(e.data.startsWith('pong:')){
+     const [,id,ms]=e.data.split(':')
+     if(+id!==pingId)return
+     lastReply=performance.now()
+     const rtt=lastReply-probeStart
+     ping.textContent=rtt.toFixed(1)+' ms'
+     const estimate=packetMs+rtt/2+Number(ms)
+     const valid=stream&&packetMs>0&&Number(ms)>=0
+     delay.textContent=valid?'≈'+Math.ceil(estimate)+' ms':'—'
+     delay.classList.toggle('slow',!!valid&&estimate>=50)
+     return
+   }
+   retries=0;rate=Number(e.data);statusEl.textContent='● Online';release();probe()
  }
  sock.onclose=()=>{
    if(sock!==ws)return
-   rate=0;release();stop()
+   rate=0;release();stop();resetStats()
    if(leaving)return
    if(++retries>16){statusEl.textContent='สแกนใหม่';return}
    statusEl.textContent='กำลังเชื่อมใหม่'
@@ -239,7 +268,9 @@ setInterval(send,120)
 load()
 connect()
 function stop(){
- if(node){node.onaudioprocess=null;node.disconnect();node=null}
+ if(node){if(node.port)node.port.close();else node.onaudioprocess=null;node.disconnect();node=null}
+ if(stream&&ws.readyState===1)ws.send('mic:off')
+ packetMs=0;delay.textContent='—'
  source?.disconnect();source=null
  stream?.getTracks().forEach(t=>t.stop());ctx?.close();ctx=stream=null
  mic.textContent='Mic off';mic.className=''
@@ -253,21 +284,49 @@ mic.onclick=async()=>{
  const audio=ctx=new AudioContext({sampleRate:rate,latencyHint:'interactive'})
  await audio.resume()
  if(ctx!==audio)return
- const input=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,noiseSuppression:true}})
+ const input=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,latency:{ideal:.005},noiseSuppression:false,echoCancellation:false,autoGainControl:false}})
  if(ctx!==audio){input.getTracks().forEach(t=>t.stop());return}
  stream=input
  if(!rate||ctx.sampleRate!==rate)throw Error('Audio unavailable')
  source=ctx.createMediaStreamSource(stream)
- node=ctx.createScriptProcessor(1024,1,1)
- node.onaudioprocess=e=>{
- const a=e.inputBuffer.getChannelData(0)
- if(rate&&ws.readyState===1&&ws.bufferedAmount<8192)ws.send(Int16Array.from(a,v=>Math.max(-1,Math.min(1,v))*32767).buffer)
+ function transmit(buf){
+   if(audio!==ctx||!rate||ws.readyState!==1||ws.bufferedAmount>rate*.024)return
+   packetMs=buf.byteLength*500/rate
+   ws.send(buf)
+ }
+ try{
+   const code=`class Capture extends AudioWorkletProcessor{
+    constructor(){super();this.pcm=new Int16Array(128);this.n=0}
+    process(inputs){
+     const data=inputs[0][0]
+     if(data)for(let i=0;i<data.length;i++){
+      this.pcm[this.n++]=Math.max(-1,Math.min(1,data[i]))*32767
+      if(this.n===128){
+       const buf=this.pcm.buffer
+       this.port.postMessage(buf,[buf])
+       this.pcm=new Int16Array(128);this.n=0
+      }
+     }
+     return true
+    }
+   }
+   registerProcessor('nx-capture',Capture)`
+   const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}))
+   try{await audio.audioWorklet.addModule(url)}finally{URL.revokeObjectURL(url)}
+   if(ctx!==audio)return
+   node=new AudioWorkletNode(audio,'nx-capture',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]})
+   node.port.onmessage=e=>transmit(e.data)
+ }catch{
+   if(ctx!==audio)return
+   node=audio.createScriptProcessor(256,1,1)
+   node.onaudioprocess=e=>transmit(Int16Array.from(e.inputBuffer.getChannelData(0),v=>Math.max(-1,Math.min(1,v))*32767).buffer)
  }
  source.connect(node);node.connect(ctx.destination)
  mic.textContent='Mic on';mic.className='on'
  }catch(e){stop();alert(e.message)}finally{mic.disabled=false}
 }
 </script></html>
+
 
 
 
