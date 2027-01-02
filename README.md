@@ -2,7 +2,13 @@
 
 ใช้มือถือเป็นไมค์และจอยผ่าน Wi-Fi บน Windows 10/11 x64 ไม่ต้องติดตั้ง Python หรือแอปมือถือ
 
-[รุ่นที่เผยแพร่ล่าสุดบน GitHub](https://github.com/SiravitB/NexusLink/releases/latest) · [คู่มือภาษาไทย](START-HERE.txt)
+## [ดาวน์โหลด NexusLink Studio 1.8 แบบ Full Package (ZIP 42 MB)](https://github.com/SiravitB/NexusLink/releases/download/v1.8.0/NexusLink18-Full.zip)
+
+**ใช้ครั้งแรกให้โหลด ZIP ด้านบน** มีโปรแกรม ไดรเวอร์ และคู่มือออฟไลน์ในชุดเดียว ถ้ามีไดรเวอร์ครบแล้ว [ดาวน์โหลดเฉพาะ NexusLinkStudio.exe](https://github.com/SiravitB/NexusLink/releases/download/v1.8.0/NexusLinkStudio.exe) ได้เลย
+
+[ดูรายละเอียดรุ่น 1.8](https://github.com/SiravitB/NexusLink/releases/tag/v1.8.0) · [คู่มือภาษาไทย](START-HERE.txt)
+
+## ทดสอบไมค์และจอยใน Studio
 
 สำหรับชุด 1.8 ให้แตก NexusLink18-Full.zip แล้วเปิด NexusLinkStudio.exe เลือก **ไมค์ + จอย** เพื่อทดสอบทั้งสองอย่าง
 
@@ -93,6 +99,8 @@ Get-FileHash .\NexusLink18-Full.zip -Algorithm SHA256
 ~~~
 
 ค่าที่ควรได้คือ `6cd27e295d2f3f6db399e382ae75ee495548038b0d71f08ff18ee76a67753a24` ถ้าไม่ตรงอย่าเปิดไฟล์
+
+ค่า SHA-256 ของ Full Package รุ่น 1.8.0 คือ `6a41425d3693ba9d28999f8996e0ed17c24fe3dfe8215a82dbfa5ce02b6254ba`
 
 สำหรับนักพัฒนาเท่านั้น ใช้ Python 3.13 x64 บน Windows จากโฟลเดอร์ซอร์สโค้ด
 
