@@ -1,16 +1,18 @@
-# NexusLink 1.7 · Setup Wizard
+# NexusLink Studio 1.8
 
-ใช้มือถือเป็นไมค์หรือจอยสำหรับ Windows 10/11 x64 ผ่าน Wi-Fi สแกน QR ด้วยกล้องมือถือ **ไม่ต้องลง Python, Git, โปรแกรมเขียนโค้ด หรือแอปมือถือ**
+ใช้มือถือเป็นไมค์และจอยผ่าน Wi-Fi บน Windows 10/11 x64 ไม่ต้องติดตั้ง Python หรือแอปมือถือ
 
-## [ดาวน์โหลดชุดครบสำหรับผู้ใช้ใหม่ · ZIP 41 MB](https://github.com/SiravitB/NexusLink/releases/download/v1.7.0/NexusLink17-Full.zip)
+[รุ่นที่เผยแพร่ล่าสุดบน GitHub](https://github.com/SiravitB/NexusLink/releases/latest) · [คู่มือภาษาไทย](START-HERE.txt)
 
-**เปิดลิงก์บนคอม แล้วเลือกโหลดเพียงอย่างเดียว** ถ้าเคยลงไดรเวอร์แล้ว หรืออยากลองปุ่มทันที [โหลดเฉพาะ NexusLinkSetup.exe · 34 MB](https://github.com/SiravitB/NexusLink/releases/download/v1.7.0/NexusLinkSetup.exe) ได้เลย รุ่นไฟล์เดียวมีลิงก์ไปยังเว็บผู้พัฒนาหากต้องลงไดรเวอร์เพิ่ม
+สำหรับชุด 1.8 ให้แตก NexusLink18-Full.zip แล้วเปิด NexusLinkStudio.exe เลือก **ไมค์ + จอย** เพื่อทดสอบทั้งสองอย่าง
 
-[หน้า Release](https://github.com/SiravitB/NexusLink/releases/tag/v1.7.0) · [คู่มือข้อความ](START-HERE.txt) · [รุ่นเดิม 1.6](https://github.com/SiravitB/NexusLink/releases/tag/v1.6.0-preview)
+- **Mic test** พูดใส่มือถือหลังเปิดไมค์ แถบสีเขียวแสดงระดับเสียงที่คอมรับ แถบสีม่วงแสดงเสียงจาก CABLE Output เปิดฟังเสียงตัวเองได้เมื่อเสียบหูฟัง
+- **Gamepad test** กดปุ่มบนมือถือ ดูตำแหน่งก้านและแถบ LT/RT ตัวเลขนับปุ่มดิจิทัลที่เคยกดจากทั้งหมด 14 ปุ่มในรอบนี้ เป็นการตรวจข้อมูลที่ Studio รับเข้า ให้ตรวจใน Steam เพิ่มเพื่อยืนยันว่าตัวเกมรับจอย
+- เมื่อเข้าหน้า Studio โปรแกรมจะเช็กรุ่นที่เผยแพร่ล่าสุดผ่าน GitHub API หนึ่งครั้ง กดตรวจซ้ำได้ ข้อมูลเสียงและปุ่มไม่ได้ส่งไป GitHub โปรแกรมจะเปิดหน้าดาวน์โหลดเมื่อคุณคลิกเท่านั้น
 
 ## เริ่มใช้งาน
 
-1. ถ้าโหลด ZIP ให้คลิกขวา → **Extract All (แตกไฟล์ทั้งหมด)** → **Extract** แล้วเปิด **NexusLinkSetup.exe** ในโฟลเดอร์ใหม่ ถ้าเปิดหน้า GitHub อย่าเลือก Source code หรือ Code → Download ZIP เพราะเป็นไฟล์สำหรับนักพัฒนา
+1. ถ้าโหลด ZIP ให้คลิกขวา → **Extract All (แตกไฟล์ทั้งหมด)** → **Extract** แล้วเปิด **NexusLinkStudio.exe** ในโฟลเดอร์ใหม่ ถ้าเปิดหน้า GitHub อย่าเลือก Source code หรือ Code → Download ZIP เพราะเป็นไฟล์สำหรับนักพัฒนา
 2. เลือกโหมดด้านล่าง ถ้าอยากใช้ครั้งต่อไปจาก Desktop ให้ติ๊ก **เก็บโปรแกรมไว้ในเครื่อง** ถ้าไม่ติ๊กจะใช้แบบพกพาได้เลย
 3. กด **ตรวจอุปกรณ์** ตัวช่วยจะเลือก IP ตรวจเฉพาะไดรเวอร์ที่จำเป็น และบอกวิธีแก้หากยังไม่พร้อม ถ้าต้องติดตั้งให้ทำตามหน้าจอ แล้วกด **ตรวจอีกครั้ง**
 4. กด **ถัดไป → แสดง QR** ใช้มือถือที่อยู่ Wi-Fi บ้านเดียวกับคอมสแกน เปิดด้วย Safari หรือ Chrome รอคำว่า **Online** คอมใช้สาย LAN ได้
@@ -38,7 +40,7 @@
 
 ### ลบโปรแกรม
 
-ปิด NexusLink แล้วลบไฟล์ที่ดาวน์โหลด หากเลือกเก็บไว้ในเครื่อง ให้ลบทางลัด NexusLink 1.7 และไฟล์ NexusLink-1.7.exe ใน `%LOCALAPPDATA%\Programs\NexusLink` ด้วย ไดรเวอร์แยกจากตัวโปรแกรมและอาจใช้กับแอปอื่นอยู่
+ปิด NexusLink แล้วลบไฟล์ที่ดาวน์โหลด หากเลือกเก็บไว้ในเครื่อง ให้ลบทางลัด NexusLink 1.8 และไฟล์ NexusLink-1.8.exe ใน `%LOCALAPPDATA%\Programs\NexusLink` ด้วย ไดรเวอร์แยกจากตัวโปรแกรมและอาจใช้กับแอปอื่นอยู่
 
 ## ใช้บนมือถือ
 
@@ -61,7 +63,7 @@
 
 | อาการ | ตรวจตรงนี้ก่อน |
 |---|---|
-| ไม่เห็น NexusLinkSetup.exe | ตรวจว่าดาวน์โหลด Full Package แล้วแตกไฟล์ ถ้า Windows ซ่อนนามสกุล ให้หา NexusLinkSetup ชนิด Application |
+| ไม่เห็น NexusLinkStudio.exe | ตรวจว่าดาวน์โหลด Full Package แล้วแตกไฟล์ ถ้า Windows ซ่อนนามสกุล ให้หา NexusLinkStudio ชนิด Application |
 | ขึ้น ViGEmBus unavailable | เปิดใหม่แล้วเลือก **ไมค์มือถือ** หรือ **ลองปุ่มก่อน** ก่อนเริ่มจับคู่ หากต้องการจอย Xbox ให้ติดตั้ง ViGEmBus |
 | สแกนแล้วเว็บไม่เปิด | ใช้ Wi-Fi บ้านเดียวกัน คอมต่อ LAN ได้ เลือก IP ของ Wi-Fi หรือ Ethernet แทน WSL ปิดรุ่นเก่าที่ใช้พอร์ต 8765 แล้วสแกน QR ใหม่ |
 | เว็บเตือนใบรับรอง | โปรแกรมสร้างใบรับรองเฉพาะรอบ เทียบ IP และลายนิ้วมือ SHA-256 ในรายละเอียดใบรับรองกับใต้ QR หากไม่ตรงหรือตรวจไม่ได้ ให้หยุด ไม่ต้องปิดการป้องกันของระบบ |
@@ -70,7 +72,7 @@
 | เสียงคอมหาย | เปลี่ยนเสียงออกของ Windows และแอปแชตกลับเป็นหูฟังจริง |
 | ตัวเลขขึ้นขีด | เปิดไมค์ พูดต่อเนื่องประมาณ 2–3 วินาที ตัวเลขอาจหายเมื่อเงียบหรือจับคู่เสียงไม่ได้ |
 
-**ความเป็นส่วนตัว** ใช้เครือข่ายส่วนตัวที่ไว้ใจได้ เก็บ QR และลิงก์ไว้เฉพาะตัว ใครที่ได้ลิงก์และเข้าถึงเครือข่ายอาจส่งคำสั่งควบคุมคอมได้ ไม่ต้องเปิดพอร์ตที่เราเตอร์หรือปิดไฟร์วอลล์ ไฟล์ NexusLinkSetup.exe ยังไม่มีลายเซ็นดิจิทัล หาก Windows บล็อกหรือไม่แน่ใจแหล่งที่มา ให้หยุดและตรวจไฟล์ก่อน
+**ความเป็นส่วนตัว** ใช้เครือข่ายส่วนตัวที่ไว้ใจได้ เก็บ QR และลิงก์ไว้เฉพาะตัว ใครที่ได้ลิงก์และเข้าถึงเครือข่ายอาจส่งคำสั่งควบคุมคอมได้ ไม่ต้องเปิดพอร์ตที่เราเตอร์หรือปิดไฟร์วอลล์ ไฟล์ NexusLinkStudio.exe ยังไม่มีลายเซ็นดิจิทัล หาก Windows บล็อกหรือไม่แน่ใจแหล่งที่มา ให้หยุดและตรวจไฟล์ก่อน
 
 <details>
 <summary>อ่านค่า Ping และเวลาหน่วง</summary>
@@ -87,7 +89,7 @@
 คลิกขวาในโฟลเดอร์ที่ดาวน์โหลด ZIP แล้วเลือก Open in Terminal ใช้ PowerShell ตรวจ SHA-256
 
 ~~~powershell
-Get-FileHash .\NexusLink17-Full.zip -Algorithm SHA256
+Get-FileHash .\NexusLink18-Full.zip -Algorithm SHA256
 ~~~
 
 ค่าที่ควรได้คือ `6cd27e295d2f3f6db399e382ae75ee495548038b0d71f08ff18ee76a67753a24` ถ้าไม่ตรงอย่าเปิดไฟล์
@@ -97,7 +99,7 @@ Get-FileHash .\NexusLink17-Full.zip -Algorithm SHA256
 ~~~powershell
 python -m pip install -r requirements.txt pyinstaller
 python -m unittest discover
-python -m PyInstaller --onefile --windowed --name NexusLinkSetup --add-data "phone.html;." --add-binary "ViGEmClient.dll;." main.py
+python -m PyInstaller --onefile --windowed --name NexusLinkStudio --add-data "phone.html;." --add-binary "ViGEmClient.dll;." main.py
 ~~~
 
 </details>

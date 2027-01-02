@@ -1,7 +1,7 @@
 <!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NexusLink 1.7 • เริ่มใช้งาน</title>
+<title>NexusLink 1.8 • เริ่มใช้งาน</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0a111d;color:#ebf2ff;font:16px/1.7 "Segoe UI",Tahoma,sans-serif}main{max-width:890px;margin:auto;padding:34px 20px 68px}
+*{box-sizing:border-box}body{margin:0;background:#0a111d;color:#ebf2ff;font:16px/1.8 "Segoe UI",Tahoma,sans-serif}main{max-width:890px;margin:auto;padding:34px 20px 68px}
 header{display:flex;align-items:center;gap:12px;color:#98aec5;font-size:13px}header strong{color:white;font-size:20px;margin-right:auto}
 header i{font:bold italic 22px Arial;background:#79f3c9;color:#0b1821;padding:5px 11px;border-radius:10px}h1{font-size:clamp(25px,5vw,36px);margin:28px 0 4px}h2{font-size:20px;margin:0 0 8px}p{margin:6px 0 14px}p,li{color:#c5d3e6}b,a,summary{color:#89f1d0}a{overflow-wrap:anywhere}code{font-size:14px;overflow-wrap:anywhere;color:white}ol{margin:5px 0;padding-left:24px}li{margin:8px 0;padding-left:5px}li::marker{color:#89f1d0;font-weight:bold}
 nav{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));margin:22px 0}
@@ -11,9 +11,9 @@ label:has(:checked){background:#10322f;border-color:#69e8bf;color:#8af0ca}input{
 @supports not selector(:has(*)){.mode{display:block}nav{display:none}}
 img{width:100%;height:auto;border-radius:12px;margin-top:14px}footer{font-size:13px;color:#a6bcd7;padding-top:24px}
 </style>
-<main><header><i>N</i><strong>NexusLink</strong>1.7 SETUP · WINDOWS x64</header>
+<main><header><i>N</i><strong>NexusLink</strong>1.8 SETUP · WINDOWS x64</header>
 <h1>อยากใช้มือถือทำอะไร?</h1>
-<p>เปิด <b>NexusLinkSetup.exe</b> เพื่อให้โปรแกรมตรวจเครื่อง หรือเลือกหนึ่งข้อเพื่อดูวิธีติดตั้งเอง ถ้ายังไม่ได้แตกไฟล์ ให้คลิกขวาที่ ZIP เลือก <b>Extract All → Extract</b> แล้วเปิดคู่มือนี้จากโฟลเดอร์ที่แตกแล้ว</p>
+<p>เปิด <b>NexusLinkStudio.exe</b> เพื่อให้โปรแกรมตรวจเครื่อง หรือเลือกหนึ่งข้อเพื่อดูวิธีติดตั้งเอง ถ้ายังไม่ได้แตกไฟล์ ให้คลิกขวาที่ ZIP เลือก <b>Extract All → Extract</b> แล้วเปิดคู่มือนี้จากโฟลเดอร์ที่แตกแล้ว</p>
 <nav>
 <label><input type=radio name=mode id=mic checked> ไมค์อย่างเดียว<small>คุย Discord หรือ Steam</small></label>
 <label><input type=radio name=mode id=pad> จอย Xbox<small>เล่นเป็นอีกคนในเกมที่รองรับ</small></label>
@@ -22,11 +22,11 @@ img{width:100%;height:auto;border-radius:12px;margin-top:14px}footer{font-size:1
 </nav>
 <article><h2>1　เตรียมคอมครั้งแรก</h2>
 <div class="mode keys"><b>ข้ามการติดตั้งทั้งหมดได้เลย</b> โหมดนี้ส่งปุ่มคีย์บอร์ดไปยังหน้าต่างที่กำลังใช้งานอยู่</div>
-<div class="mode mic pad both"><p>เคยติดตั้งแล้วให้ข้ามไปข้อ 2 หากเพิ่งใช้ ให้เปิดโฟลเดอร์ <b>Drivers</b> ที่อยู่ข้าง NexusLinkSetup.exe</p></div>
+<div class="mode mic pad both"><p>เคยติดตั้งแล้วให้ข้ามไปข้อ 2 หากเพิ่งใช้ ให้เปิดโฟลเดอร์ <b>Drivers</b> ที่อยู่ข้าง NexusLinkStudio.exe</p></div>
 <div class="mode mic both"><b>ไมค์ • VB-CABLE</b><ol><li>คลิกขวา <code>VBCABLE_Driver_Pack46.zip</code> แล้วเลือก Extract All</li><li>เปิดโฟลเดอร์ที่แตกใหม่ คลิกขวา <code>VBCABLE_Setup_x64.exe</code> เลือก Run as administrator แล้วกด Install Driver</li><li>บันทึกงาน รีสตาร์ตคอม แล้วตรวจว่าหูฟังเดิมยังเป็นอุปกรณ์เสียงออกของ Windows</li></ol></div>
 <div class="mode pad both"><b>จอย • ViGEmBus</b><p>เปิด <code>ViGEmBus_1.22.0_x64_x86_arm64.exe</code> ทำตามหน้าติดตั้งจนเสร็จ รีสตาร์ตถ้าระบบแจ้ง</p><aside>ผู้พัฒนายุติการดูแลไดรเวอร์จอยแล้ว หากไม่ต้องการติดตั้ง เลือก “ลองก่อน” ด้านบน</aside></div>
 </article>
-<article><h2>2　เปิด NexusLinkSetup.exe บนคอม</h2>
+<article><h2>2　เปิด NexusLinkStudio.exe บนคอม</h2>
 <p>ไม่ต้องติดตั้ง Python เปิดไฟล์แล้วเลือกตามนี้</p>
 <div class="mode mic"><b>ไมค์มือถือ</b> • คุยผ่าน Discord หรือ Steam</div>
 <div class="mode pad"><b>จอย Xbox</b> • เล่นเกมโดยไม่เปิดไมค์</div>
@@ -46,7 +46,7 @@ img{width:100%;height:auto;border-radius:12px;margin-top:14px}footer{font-size:1
 <div class="mode keys"><b>เปิด Notepad หน้าเปล่าบนคอม</b><p>แตะปุ่มทิศทางรูปกากบาทบนมือถือ หากมีตัวอักษร W A S D ขึ้น แสดงว่าต่อสำเร็จ โหมดนี้ไม่แยกจากคีย์บอร์ดจริงเป็นผู้เล่นอีกคน</p></div>
 <p>เล่นเสร็จ กด <b>หยุดเชื่อมต่อและปิดโปรแกรม</b> บนคอม เปิดครั้งใหม่ให้สแกน QR ใหม่</p></article>
 <h2>ติดตรงไหน?</h2>
-<details><summary>ไม่เห็นไฟล์ .exe หรือ Windows เตือน</summary><p>ถ้าเห็นเฉพาะ main.py แสดงว่าโหลดซอร์สโค้ด ให้โหลด <a href="https://github.com/SiravitB/NexusLink/releases/download/v1.7.0/NexusLink17-Full.zip">Full Package จาก GitHub</a> ถ้า Windows ซ่อนนามสกุล ให้หา NexusLinkSetup ชนิด Application ไฟล์ยังไม่เซ็นดิจิทัล ถ้าแหล่งที่มาไม่ชัดเจนหรือถูกบล็อก อย่าปิดระบบป้องกัน</p></details>
+<details><summary>ไม่เห็นไฟล์ .exe หรือ Windows เตือน</summary><p>ถ้าเห็นเฉพาะ main.py แสดงว่าโหลดซอร์สโค้ด ให้โหลด <a href="https://github.com/SiravitB/NexusLink/releases/latest">Full Package จาก GitHub</a> ถ้า Windows ซ่อนนามสกุล ให้หา NexusLinkStudio ชนิด Application ไฟล์ยังไม่เซ็นดิจิทัล ถ้าแหล่งที่มาไม่ชัดเจนหรือถูกบล็อก อย่าปิดระบบป้องกัน</p></details>
 <details><summary>สแกนแล้วเชื่อมไม่ได้</summary><p>ตรวจว่าไม่ได้ใช้เน็ตมือถือหรือ Wi-Fi สำหรับแขก ปิด NexusLink เก่า เปิดใหม่ เลือก IP ของ Wi-Fi หรือ Ethernet แทน WSL แล้วสแกนใหม่ ตรวจสิทธิ์ไฟร์วอลล์เฉพาะเครือข่ายส่วนตัว ไม่ต้องเปิดพอร์ตบนเราเตอร์</p></details>
 <details><summary>ขึ้น ยังไม่พบ ViGEmBus</summary><p>เปิดโปรแกรมใหม่ เลือกไมค์มือถือ หรือลองปุ่มก่อน ถ้าต้องการ Xbox ให้ดูข้อ 1 ของโหมดจอย</p></details>
 <details><summary>ไมค์เงียบ เสียงซ่า หรือเสียงคอมหาย</summary><p>ตรวจสิทธิ์ไมค์ในเบราว์เซอร์ ตรวจคู่ CABLE Input ใน NexusLink กับ CABLE Output ในแอปแชต และให้เสียงออก Windows เป็นหูฟังจริง หากเคยลดบัฟเฟอร์ ให้เปิด VBCABLE_ControlPanel.exe ในโฟลเดอร์ไดรเวอร์ที่แตกแล้ว เลือก Latency → 7168 smp (default)</p></details>

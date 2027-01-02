@@ -4,7 +4,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from aiohttp import web, WSMsgType
 import sounddevice as sd
-import wizard
+import wizard, studio
 from loopback import Loopback,measure
 import qrcode
 from cryptography import x509
@@ -90,9 +90,15 @@ class Session:
         self.monitor=None
         self.queue_ms=None
         self.marker=None
+        self.pad_state=(0,)*7
+        self.flashes=0
+        self.tested=0
         self.peak=0
         self.limit_ms=160
     def update(self,state):
+        self.pad_state=decode(state) if self.enabled else (0,)*7
+        self.flashes|=self.pad_state[0]
+        self.tested|=self.pad_state[0]
         new=set(state.partition('|')[0])&set(KEYS) if self.enabled else set()
         if self.enabled and (new or (self.xbox and any(decode(state)))):
             self.last_press=time.monotonic()
@@ -195,6 +201,7 @@ class Session:
             self.update('')
             self.buf.clear()
             self.primed=False
+            self.tested=0
             self.active=False
             self.status('Ready to scan')
         return ws
@@ -208,7 +215,8 @@ def open_output(s,d):
 
 async def main(selection=None):
     root=tk.Tk()
-    root.title('NexusLink  /  1.7')
+    root.tk.call('tk','scaling',min(1.35,float(root.tk.call('tk','scaling'))))
+    root.title('NexusLink Studio  /  1.8')
     bg,panel,ink,mint,muted='#080f19','#111d2c','#eaf2ff','#76f1c8','#a6bbd2'
     root.configure(bg=bg,padx=24,pady=19)
     root.resizable(False,False)
@@ -227,16 +235,18 @@ async def main(selection=None):
     top=tk.Frame(root,bg=bg)
     top.pack(fill='x',pady=(0,16))
     tk.Label(top,text=' N ',font=('Segoe UI',17,'bold italic'),fg=bg,bg=mint).pack(side='left')
-    tk.Label(top,text='  NexusLink',font=('Segoe UI',18,'bold'),fg=ink,bg=bg).pack(side='left')
-    tk.Label(top,text='  1.7',font=('Segoe UI',9,'bold'),fg=muted,bg=bg).pack(side='left')
+    tk.Label(top,text='  NexusLink Studio',font=('Segoe UI',18,'bold'),fg=ink,bg=bg).pack(side='left')
+    tk.Label(top,text='  1.8',font=('Segoe UI',9,'bold'),fg=muted,bg=bg).pack(side='left')
     status=tk.Label(top,text='●   ยังไม่เชื่อมต่อ',font=('Segoe UI',10,'bold'),fg=mint,bg=bg)
     status.pack(side='right')
+    studio.updates(top)
     body=tk.Frame(root,bg=bg)
     body.pack()
     left=tk.Frame(body,bg=panel,padx=22,pady=18)
     left.pack(side='left',fill='y',padx=(0,14))
     right=tk.Frame(body,bg=panel,padx=22,pady=18)
     right.pack(side='left',fill='y')
+    live=studio.Studio(body)
     def label(s,size=10,color=muted,parent=left,align='w'):
         w=tk.Label(parent,text=s,font=('Segoe UI',size,'bold'),bg=panel,fg=color)
         w.pack(pady=(6,3),anchor=align)
@@ -246,7 +256,7 @@ async def main(selection=None):
     if not ips: raise RuntimeError('เชื่อมต่อ Wi-Fi บ้านหรือสาย LAN แล้วเปิดโปรแกรมใหม่')
     auto=len(sys.argv)>=3 and sys.argv[1]=='--pair' and sys.argv[2] in ips
     def combo(items):
-        c=ttk.Combobox(left,values=items,width=42,state='readonly',font=('Segoe UI',10))
+        c=ttk.Combobox(left,values=items,width=35,state='readonly',font=('Segoe UI',10))
         c.current(0)
         c.pack(fill='x',pady=(0,4))
         return c
@@ -283,15 +293,12 @@ async def main(selection=None):
     info=tk.Label(right,text='เก็บ QR นี้ไว้เป็นส่วนตัว',width=49,height=4,bg=panel,
                   fg=muted,font=('Consolas',8))
     info.pack()
-    label('ระดับเสียงไมค์',10,mint)
-    meter=ttk.Progressbar(left,length=300,maximum=100)
-    meter.pack(pady=(3,9),fill='x')
     listening=tk.BooleanVar(value=False)
     def set_preview():
         if not s.monitor:return
         try:
             name=s.monitor.listen(listening.get())
-            preview.config(text='ฟังเสียงตัวเอง • '+name[:29] if name else 'ฟังเสียงตัวเองผ่านหูฟัง')
+            preview.config(text='ฟังเสียงตัวเอง • '+name[:20] if name else 'ฟังเสียงตัวเองผ่านหูฟัง')
         except Exception as error:
             listening.set(False)
             s.monitor.listen(False)
@@ -369,7 +376,7 @@ async def main(selection=None):
     try:
         while alive:
             root.update()
-            meter['value']=s.peak/327
+            live.draw(s)
             now=time.monotonic()
             signals=[]
             if s.monitor:signals.append('✓ รับเสียงแล้ว' if now-s.last_voice<1.5 else 'ลองพูดใส่ไมค์')

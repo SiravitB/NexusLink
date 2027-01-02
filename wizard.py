@@ -31,7 +31,7 @@ DRIVERS = {
 }
 FROZEN = getattr(sys,'frozen',False)
 APP = Path(sys.executable if FROZEN else __file__).resolve()
-INSTALL = Path(os.environ.get('LOCALAPPDATA',str(Path.home()))) / 'Programs' / 'NexusLink' / 'NexusLink-1.7.exe'
+INSTALL = Path(os.environ.get('LOCALAPPDATA',str(Path.home()))) / 'Programs' / 'NexusLink' / 'NexusLink-1.8.exe'
 
 def needs(mode,feature):
     return mode==feature or mode=='both'
@@ -120,7 +120,7 @@ def desktop_link(target,folder=None):
     command="""$ErrorActionPreference='Stop'
     $desktop=[Environment]::GetFolderPath('DesktopDirectory')
     if($env:NX_LINK_FOLDER){$desktop=$env:NX_LINK_FOLDER}
-    $link=Join-Path $desktop 'NexusLink 1.7.lnk'
+    $link=Join-Path $desktop 'NexusLink 1.8.lnk'
     $shell=New-Object -ComObject WScript.Shell
     $item=$shell.CreateShortcut($link)
     if((Test-Path -LiteralPath $link) -and ($item.TargetPath -ne $env:NX_TARGET -or $item.Arguments)){exit 3}
@@ -135,7 +135,7 @@ def desktop_link(target,folder=None):
 
 def setup():
     root=tk.Tk()
-    root.title('NexusLink Setup Wizard  •  1.7')
+    root.title('NexusLink Setup Wizard  •  1.8')
     root.configure(bg=BG,padx=24,pady=20)
     root.resizable(False,False)
     root.minsize(650,560)
@@ -157,7 +157,7 @@ def setup():
     text(head,' N ',17,BG,True).pack(side='left')
     head.winfo_children()[0].config(bg=MINT)
     text(head,'  NexusLink',18,TEXT,True).pack(side='left')
-    text(head,'SETUP    /    1.7',10,MINT,True).pack(side='right')
+    text(head,'SETUP    /    1.8',10,MINT,True).pack(side='right')
     steps=frame(root)
     steps.pack(fill='x',pady=(18,14))
     content=frame(root,PANEL,padx=22,pady=16)
