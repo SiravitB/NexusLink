@@ -4,7 +4,7 @@
 
 ## [ดาวน์โหลดชุดครบสำหรับผู้ใช้ใหม่ · ZIP 41 MB](https://github.com/SiravitB/NexusLink/releases/download/v1.7.0/NexusLink17-Full.zip)
 
-**เลือกโหลดเพียงอย่างเดียว** ถ้าเคยลงไดรเวอร์แล้ว หรืออยากลองปุ่มทันที [โหลดเฉพาะ NexusLinkSetup.exe · 34 MB](https://github.com/SiravitB/NexusLink/releases/download/v1.7.0/NexusLinkSetup.exe) ได้เลย รุ่นไฟล์เดียวมีลิงก์ไปยังเว็บผู้พัฒนาหากต้องลงไดรเวอร์เพิ่ม
+**เปิดลิงก์บนคอม แล้วเลือกโหลดเพียงอย่างเดียว** ถ้าเคยลงไดรเวอร์แล้ว หรืออยากลองปุ่มทันที [โหลดเฉพาะ NexusLinkSetup.exe · 34 MB](https://github.com/SiravitB/NexusLink/releases/download/v1.7.0/NexusLinkSetup.exe) ได้เลย รุ่นไฟล์เดียวมีลิงก์ไปยังเว็บผู้พัฒนาหากต้องลงไดรเวอร์เพิ่ม
 
 [หน้า Release](https://github.com/SiravitB/NexusLink/releases/tag/v1.7.0) · [คู่มือข้อความ](START-HERE.txt) · [รุ่นเดิม 1.6](https://github.com/SiravitB/NexusLink/releases/tag/v1.6.0-preview)
 
@@ -108,4 +108,3 @@ python -m PyInstaller --onefile --windowed --name NexusLinkSetup --add-data "pho
 - [VB-CABLE](https://vb-audio.com/Cable/) เป็น Donationware จาก www.vb-cable.com สนับสนุนผู้พัฒนาได้โดยตรง รวมแพ็กเกจต้นฉบับแบบไม่แก้ไข โปรดอ่าน readme.txt ของผู้พัฒนา
 - [ViGEmBus](https://github.com/nefarius/ViGEmBus) · [ใบอนุญาต ViGEmBus](ViGEmBus-LICENSE.txt) · [ใบอนุญาต ViGEmClient](ViGEmClient-LICENSE.txt)
 - [Steam Remote Play Together](https://store.steampowered.com/remoteplay) · [การกันจอดับของเบราว์เซอร์](https://developer.mozilla.org/en-US/docs/Web/API/Screen_Wake_Lock_API)
-
