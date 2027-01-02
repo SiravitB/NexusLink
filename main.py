@@ -4,6 +4,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from aiohttp import web, WSMsgType
 import sounddevice as sd
+import wizard
 from loopback import Loopback,measure
 import qrcode
 from cryptography import x509
@@ -79,6 +80,8 @@ class Session:
         self.buf=bytearray()
         self.primed=False
         self.active=False
+        self.last_press=0
+        self.last_voice=0
         self.enabled=False
         self.xbox=None
         self.rate=48000
@@ -91,6 +94,8 @@ class Session:
         self.limit_ms=160
     def update(self,state):
         new=set(state.partition('|')[0])&set(KEYS) if self.enabled else set()
+        if self.enabled and (new or (self.xbox and any(decode(state)))):
+            self.last_press=time.monotonic()
         if self.xbox:
             new=state if self.enabled else ''
             if new!=self.keys: self.xbox.send(new)
@@ -176,6 +181,7 @@ class Session:
                         now=loop.time()
                         last_audio=now
                         self.peak=max(self.peak,max(map(abs,memoryview(msg.data).cast('h'))))
+                        if self.peak>180:self.last_voice=time.monotonic()
                         cap=max(len(msg.data),2*int(self.rate*self.limit_ms/1000))
                         self.buf.extend(msg.data)
                         if len(self.buf)>cap: self.marker=None
@@ -200,9 +206,9 @@ def open_output(s,d):
     normal.start()
     return normal,'Shared'
 
-async def main():
+async def main(selection=None):
     root=tk.Tk()
-    root.title('NexusLink  /  1.6 preview')
+    root.title('NexusLink  /  1.7')
     bg,panel,ink,mint,muted='#080f19','#111d2c','#eaf2ff','#76f1c8','#a6bbd2'
     root.configure(bg=bg,padx=24,pady=19)
     root.resizable(False,False)
@@ -222,7 +228,7 @@ async def main():
     top.pack(fill='x',pady=(0,16))
     tk.Label(top,text=' N ',font=('Segoe UI',17,'bold italic'),fg=bg,bg=mint).pack(side='left')
     tk.Label(top,text='  NexusLink',font=('Segoe UI',18,'bold'),fg=ink,bg=bg).pack(side='left')
-    tk.Label(top,text='  1.6  /  PREVIEW',font=('Segoe UI',9,'bold'),fg=muted,bg=bg).pack(side='left')
+    tk.Label(top,text='  1.7',font=('Segoe UI',9,'bold'),fg=muted,bg=bg).pack(side='left')
     status=tk.Label(top,text='●   ยังไม่เชื่อมต่อ',font=('Segoe UI',10,'bold'),fg=mint,bg=bg)
     status.pack(side='right')
     body=tk.Frame(root,bg=bg)
@@ -236,17 +242,8 @@ async def main():
         w.pack(pady=(6,3),anchor=align)
         return w
     label('01    ตั้งค่าการเชื่อมต่อ',13,ink)
-    ips=list(dict.fromkeys(i for i in socket.gethostbyname_ex(socket.gethostname())[2]
-        if ipaddress.ip_address(i).is_private and not i.startswith(('127.','169.254.'))))
-    if not ips: raise RuntimeError('Connect to a private Wi-Fi network first.')
-    # UDP connect selects the default route without sending any packets.
-    try:
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as route:
-            route.connect(('192.0.2.1', 9))
-            preferred=route.getsockname()[0]
-            ips.sort(key=lambda address: address!=preferred)
-    except OSError:
-        pass
+    ips=wizard.addresses()
+    if not ips: raise RuntimeError('เชื่อมต่อ Wi-Fi บ้านหรือสาย LAN แล้วเปิดโปรแกรมใหม่')
     auto=len(sys.argv)>=3 and sys.argv[1]=='--pair' and sys.argv[2] in ips
     def combo(items):
         c=ttk.Combobox(left,values=items,width=42,state='readonly',font=('Segoe UI',10))
@@ -256,6 +253,9 @@ async def main():
     label('เครือข่ายของคอม  ·  IP address')
     addr=combo(ips)
     if auto: addr.set(sys.argv[2])
+    if selection:
+        if selection[1] not in ips:raise RuntimeError('เครือข่ายเปลี่ยนแล้ว กรุณาเปิดโปรแกรมอีกครั้ง')
+        addr.set(selection[1])
     devices=[d for d in sd.query_devices() if d['max_output_channels'] and
         sd.query_hostapis(d['hostapi'])['name'] in ('Windows WASAPI','MME')]
     label('ส่งเสียงไมค์ไปที่')
@@ -268,6 +268,10 @@ async def main():
     s.status=lambda v:status.configure(text='●   '+v.replace('Ready to scan','รอสแกน QR').replace('Connected','เชื่อมต่อแล้ว'))
     label('โหมดควบคุม')
     pad=combo(['Xbox 360  •  Steam / ViGEmBus','Mic only','Keyboard  •  WASD / Space / J K L E Q R T'])
+    if selection:
+        pad.current(wizard.MODES[selection[0]][2])
+        if not wizard.needs(selection[0],'mic'):audio.current(0)
+        elif not audio.current():raise RuntimeError('ไม่พบ CABLE Input กรุณาตรวจไดรเวอร์แล้วเปิดใหม่')
     label('02    เชื่อมมือถือ',13,ink,right)
     hint=label('ใช้ Wi-Fi วงเดียวกับคอม',10,muted,right)
     canvas=tk.Canvas(right,width=245,height=245,bg=field,highlightthickness=0)
@@ -295,6 +299,7 @@ async def main():
     preview=ttk.Checkbutton(left,text='ฟังเสียงตัวเองผ่านหูฟัง',variable=listening,
                             command=set_preview,state='disabled')
     preview.pack(pady=2,anchor='w')
+    feedback=label('รอเชื่อมมือถือ',10,muted)
     runner=stream=None
     alive=True
     def quit_app():
@@ -359,11 +364,20 @@ async def main():
     button=tk.Button(left,text='เริ่มจับคู่    →',command=lambda:asyncio.create_task(toggle()),
         bg=mint,fg=bg,font=('Segoe UI',11,'bold'),relief='flat',cursor='hand2',pady=7)
     button.pack(fill='x',pady=(14,0))
-    if auto: root.after(250,button.invoke)
+    if auto or selection: root.after(250,button.invoke)
+    last_feedback=''
     try:
         while alive:
             root.update()
             meter['value']=s.peak/327
+            now=time.monotonic()
+            signals=[]
+            if s.monitor:signals.append('✓ รับเสียงแล้ว' if now-s.last_voice<1.5 else 'ลองพูดใส่ไมค์')
+            if s.enabled:signals.append('✓ รับปุ่มแล้ว' if now-s.last_press<1.5 else 'ลองกดปุ่มบนมือถือ')
+            note='     '.join(signals) if s.active else 'รอเชื่อมมือถือ'
+            if note!=last_feedback:
+                feedback.config(text=note,fg=mint if '✓' in note else muted)
+                last_feedback=note
             s.peak*=.88
             if not stream: s.buf.clear()
             await asyncio.sleep(.012)
@@ -379,7 +393,11 @@ async def main():
         root.destroy()
 
 if __name__=='__main__':
-    try: asyncio.run(main())
+    try:
+        if '--pair' in sys.argv or '--advanced' in sys.argv:asyncio.run(main())
+        else:
+            choice=wizard.setup()
+            if choice:asyncio.run(main(choice))
     except Exception as e: messagebox.showerror('NexusLink',str(e))
 
 
